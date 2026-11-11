@@ -1,0 +1,3747 @@
+[
+  {
+    "sourceId": "Q1011340",
+    "name": "zamek Chałupki",
+    "description": "zamek w województwie dolnośląskim zachowany w ruinie",
+    "latitude": 50.521111,
+    "longitude": 16.880667
+  },
+  {
+    "sourceId": "Q1011352",
+    "name": "Zamek w Ciechanowie",
+    "description": "dawna siedziba książąt mazowieckich, muzeum",
+    "latitude": 52.884672,
+    "longitude": 20.619397
+  },
+  {
+    "sourceId": "Q1011358",
+    "name": "Zamek Cisy",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.848602,
+    "longitude": 16.24784
+  },
+  {
+    "sourceId": "Q1013004",
+    "name": "Zamek w Liwie",
+    "description": null,
+    "latitude": 52.373528,
+    "longitude": 21.969555
+  },
+  {
+    "sourceId": "Q1013422",
+    "name": "Zamek w Ojcowie",
+    "description": "ruiny zamku w Polsce",
+    "latitude": 50.211667,
+    "longitude": 19.829945
+  },
+  {
+    "sourceId": "Q1013564",
+    "name": "Zamek Radosno",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.685722,
+    "longitude": 16.263722
+  },
+  {
+    "sourceId": "Q1013618",
+    "name": "Zamek w Radzyniu Chełmińskim",
+    "description": null,
+    "latitude": 53.3875,
+    "longitude": 18.944444
+  },
+  {
+    "sourceId": "Q1013706",
+    "name": "Zamek Rogowiec",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.693889,
+    "longitude": 16.318056
+  },
+  {
+    "sourceId": "Q1013719",
+    "name": "Zamek Ronow",
+    "description": null,
+    "latitude": 50.9575,
+    "longitude": 14.901528
+  },
+  {
+    "sourceId": "Q1014005",
+    "name": "Zamek Sobień",
+    "description": null,
+    "latitude": 49.526944,
+    "longitude": 22.329167
+  },
+  {
+    "sourceId": "Q1014260",
+    "name": "Zamek w Toszku",
+    "description": "zabytek nieruchomy w województwie śląskim",
+    "latitude": 50.456389,
+    "longitude": 18.515
+  },
+  {
+    "sourceId": "Q1014312",
+    "name": "Zamek Czocha",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.030555,
+    "longitude": 15.303611
+  },
+  {
+    "sourceId": "Q1014647",
+    "name": "Zamek Wojaczów",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.738569,
+    "longitude": 16.147503
+  },
+  {
+    "sourceId": "Q1014744",
+    "name": "Zamek Świny",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.938722,
+    "longitude": 16.112222
+  },
+  {
+    "sourceId": "Q1014745",
+    "name": "Zamek w Świeciu",
+    "description": "zamek w województwie dolnośląskim, w powiecie lubańskim",
+    "latitude": 50.996981,
+    "longitude": 15.284658
+  },
+  {
+    "sourceId": "Q1015621",
+    "name": "Zamek w Wenecji",
+    "description": "Ruiny zamku w Wenecji w kujawsko-pomorskim",
+    "latitude": 52.79757,
+    "longitude": 17.74982
+  },
+  {
+    "sourceId": "Q102501330",
+    "name": "Zamek w Wolborzu",
+    "description": "nieistniejący zamek",
+    "latitude": 51.506889,
+    "longitude": 19.832007
+  },
+  {
+    "sourceId": "Q10501923",
+    "name": "Historyczny układ urbanistyczny",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.510231,
+    "longitude": 16.263703
+  },
+  {
+    "sourceId": "Q1095347",
+    "name": "Zamek w Rynie",
+    "description": "zamek krzyżacki na styku dwóch jezior",
+    "latitude": 53.9384,
+    "longitude": 21.5459
+  },
+  {
+    "sourceId": "Q1095438",
+    "name": "Zamek w Sztumie",
+    "description": "zamek krzyżacki, siedziba wójta",
+    "latitude": 53.915,
+    "longitude": 19.04
+  },
+  {
+    "sourceId": "Q110218790",
+    "name": "Gródek stożkowaty w Zabrzu-Rokitnicy",
+    "description": "stanowisko archeologiczne w Zabrzu",
+    "latitude": 50.363356,
+    "longitude": 18.802311
+  },
+  {
+    "sourceId": "Q110386870",
+    "name": "Zamek w Zimnych Kątach",
+    "description": null,
+    "latitude": 50.388333,
+    "longitude": 17.535
+  },
+  {
+    "sourceId": "Q110389335",
+    "name": "Zamek Surdęga",
+    "description": null,
+    "latitude": 51.171389,
+    "longitude": 19.911111
+  },
+  {
+    "sourceId": "Q110416453",
+    "name": "Zamek w Starogrodzie",
+    "description": null,
+    "latitude": 53.308889,
+    "longitude": 18.3725
+  },
+  {
+    "sourceId": "Q110427541",
+    "name": "Zamek w Lutomiersku",
+    "description": null,
+    "latitude": 51.755278,
+    "longitude": 19.219167
+  },
+  {
+    "sourceId": "Q111274322",
+    "name": "Zamek w Lelowie",
+    "description": "nieistniejący zamek w Polsce",
+    "latitude": 50.685389,
+    "longitude": 19.624583
+  },
+  {
+    "sourceId": "Q111661",
+    "name": "Ryczyn",
+    "description": "dawny gród na Dolnym Śląsku",
+    "latitude": 50.926944,
+    "longitude": 17.407778
+  },
+  {
+    "sourceId": "Q1133188",
+    "name": "Pałac w Mosznej",
+    "description": null,
+    "latitude": 50.441389,
+    "longitude": 17.769444
+  },
+  {
+    "sourceId": "Q115869370",
+    "name": "zamek w Bemowiźnie",
+    "description": "budynek w Bemowiźnie",
+    "latitude": 54.313611,
+    "longitude": 19.858056
+  },
+  {
+    "sourceId": "Q11694631",
+    "name": "Zamek Piastowski w Bieczu",
+    "description": null,
+    "latitude": 49.72994,
+    "longitude": 21.24621
+  },
+  {
+    "sourceId": "Q11740667",
+    "name": "Kochłowice (grodzisko)",
+    "description": null,
+    "latitude": 50.2606,
+    "longitude": 18.8912
+  },
+  {
+    "sourceId": "Q11742016",
+    "name": "Kompleks zamkowo-pałacowy w Żarach",
+    "description": null,
+    "latitude": 51.6333,
+    "longitude": 15.1333
+  },
+  {
+    "sourceId": "Q11757772",
+    "name": "Lipowiec (zamek)",
+    "description": "ruiny zamku we wsi Wygiełzów, Polska",
+    "latitude": 50.0769,
+    "longitude": 19.4447
+  },
+  {
+    "sourceId": "Q117848508",
+    "name": "Zamek w Hrubieszowie",
+    "description": "nieistniejący zamek królów Polski",
+    "latitude": 50.804136,
+    "longitude": 23.88745
+  },
+  {
+    "sourceId": "Q11814812",
+    "name": "Pałac Mirów w Książu Wielkim",
+    "description": "pałac w Polsce",
+    "latitude": 50.440353,
+    "longitude": 20.149167
+  },
+  {
+    "sourceId": "Q11815046",
+    "name": "Pałac w Szklarach Górnych",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.440897,
+    "longitude": 16.092336
+  },
+  {
+    "sourceId": "Q11838308",
+    "name": "Zamek Stillfriedów w Nowej Rudzie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.579581,
+    "longitude": 16.500283
+  },
+  {
+    "sourceId": "Q121327152",
+    "name": "ruiny zamku w Sędziszowej",
+    "description": "Zabytkowy zamek w województwie dolnośląskim, w powiecie złotoryjskim",
+    "latitude": 51.0363,
+    "longitude": 15.8715
+  },
+  {
+    "sourceId": "Q121886006",
+    "name": "skrzydło północno-wschodnie Zamku Kazimierzowskiego w Przemyślu",
+    "description": null,
+    "latitude": 49.78013,
+    "longitude": 22.76607
+  },
+  {
+    "sourceId": "Q121886325",
+    "name": "relikty podziemne zamku",
+    "description": null,
+    "latitude": 49.69742,
+    "longitude": 22.75341
+  },
+  {
+    "sourceId": "Q122103916",
+    "name": "zespół zamku biskupiego, Zamkowa 1, Lidzbark Warmiński",
+    "description": "zabytkowy zespół zamkowy w województwie warmińsko-mazurskim, w powiecie lidzbarskim",
+    "latitude": 54.12548,
+    "longitude": 20.5832
+  },
+  {
+    "sourceId": "Q122155908",
+    "name": "relikty części zachodniej skrzydła południowego, Zamkowa w Grudziądzu",
+    "description": "zabytkowy zamek w Grudziądzu",
+    "latitude": 53.49533,
+    "longitude": 18.74901
+  },
+  {
+    "sourceId": "Q122155909",
+    "name": "relikty części wschodniej skrzydła południowego w Grudziądzu",
+    "description": null,
+    "latitude": 53.49521,
+    "longitude": 18.74954
+  },
+  {
+    "sourceId": "Q122158051",
+    "name": "skrzydło południowe Zamku Książąt Pomorskich, Mickiewicza 2a w Szczecinku",
+    "description": "zabytkowy zamek w województwie zachodniopomorskim, w powiecie szczecineckim",
+    "latitude": 53.70638,
+    "longitude": 16.69315
+  },
+  {
+    "sourceId": "Q122159077",
+    "name": "zespół zamku Radziwiłłów, Warszawska, Biała Podlaska",
+    "description": null,
+    "latitude": 52.0307,
+    "longitude": 23.11513
+  },
+  {
+    "sourceId": "Q122159662",
+    "name": "Zamek w Wilczyskach",
+    "description": "zabytek w województwie lubelskim, w powiecie łukowskim",
+    "latitude": 51.84467,
+    "longitude": 21.8892
+  },
+  {
+    "sourceId": "Q122172080",
+    "name": "zespół rezydencjonalny Książ, Jeździecka 2 w Wałbrzychu",
+    "description": "zabytkowy zespół zamkowy w Wałbrzychu",
+    "latitude": 50.84032,
+    "longitude": 16.2917
+  },
+  {
+    "sourceId": "Q122172193",
+    "name": "ruiny budynków - pozostałości Zamku Piastowskiego, św. Marcina 12 we Wrocławiu",
+    "description": "zabytkowy zamek we Wrocławiu",
+    "latitude": 51.11581,
+    "longitude": 17.04383
+  },
+  {
+    "sourceId": "Q122175549",
+    "name": "ruiny zamku, Powstańców Śląskich 10 w Gołkowicach",
+    "description": "zabytkowy zamek w województwie śląskim, w powiecie wodzisławskim",
+    "latitude": 49.91033,
+    "longitude": 18.49729
+  },
+  {
+    "sourceId": "Q122187245",
+    "name": "pallatium romańskie w Krakowie",
+    "description": "zabytkowy relikt w Krakowie",
+    "latitude": 50.05496,
+    "longitude": 19.93655
+  },
+  {
+    "sourceId": "Q122187919",
+    "name": "zespół Zamku Żupnego, Zamkowa 6 w Wieliczce",
+    "description": "zabytkowy zespół zamkowy w województwie małopolskim, w powiecie wielickim",
+    "latitude": 49.98363,
+    "longitude": 20.05926
+  },
+  {
+    "sourceId": "Q122195207",
+    "name": "plebania z reliktami zamku, Grodzka 10 w Radomiu",
+    "description": "zabytkowy zamek w Radomiu",
+    "latitude": 51.40176,
+    "longitude": 21.14408
+  },
+  {
+    "sourceId": "Q122195814",
+    "name": "zespół d. Zamku Książąt Mazowieckich, Stefana Batorego 2 w Liwie",
+    "description": "zabytkowy zespół zamkowy w województwie mazowieckim, w powiecie węgrowskim",
+    "latitude": 52.3736,
+    "longitude": 21.97016
+  },
+  {
+    "sourceId": "Q122261154",
+    "name": "relikty zamku I, Grudziądz",
+    "description": "zabytek w województwie kujawsko-pomorskim, w powiecie Grudziądz",
+    "latitude": 53.49544,
+    "longitude": 18.74977
+  },
+  {
+    "sourceId": "Q122261155",
+    "name": "relikty zamku II, Grudziądz",
+    "description": "zabytek w województwie kujawsko-pomorskim, w powiecie Grudziądz",
+    "latitude": 53.49533,
+    "longitude": 18.74916
+  },
+  {
+    "sourceId": "Q122261156",
+    "name": "relikty tzw. domu komtura i fragmenty parchamu oraz przejazdu bramnego, Grudziądz",
+    "description": "zabytek w województwie kujawsko-pomorskim, w powiecie Grudziądz",
+    "latitude": 53.49516,
+    "longitude": 18.74895
+  },
+  {
+    "sourceId": "Q122261594",
+    "name": "pałac, tzw. Stary Zamek w Lubniewicach",
+    "description": "zabytek w województwie lubuskim, w powiecie sulęcińskim",
+    "latitude": 52.51593,
+    "longitude": 15.24935
+  },
+  {
+    "sourceId": "Q122265137",
+    "name": "budynek na podzamczu tzw. Zamek, Wroniecka 30, Szamotuły",
+    "description": "zabytek w województwie wielkopolskim, w powiecie szamotulskim",
+    "latitude": 52.61506,
+    "longitude": 16.57745
+  },
+  {
+    "sourceId": "Q122265537",
+    "name": "relikty zamku, Szadzko",
+    "description": "zabytek w województwie zachodniopomorskim, w powiecie stargardzkim",
+    "latitude": 53.34573,
+    "longitude": 15.39928
+  },
+  {
+    "sourceId": "Q122265587",
+    "name": "relikty zamku w Mirosławcu",
+    "description": "zabytek w województwie zachodniopomorskim, w powiecie wałeckim",
+    "latitude": 53.34001,
+    "longitude": 16.09575
+  },
+  {
+    "sourceId": "Q122265658",
+    "name": "ruiny budynku pałacowego I, Zamkowa 16 w Ćmielowie",
+    "description": "zabytek w województwie świętokrzyskim, w powiecie ostrowieckim",
+    "latitude": 50.8922,
+    "longitude": 21.51942
+  },
+  {
+    "sourceId": "Q122265659",
+    "name": "ruiny budynku pałacowego II, Zamkowa 16 w Ćmielowie",
+    "description": "zabytek w województwie świętokrzyskim, w powiecie ostrowieckim",
+    "latitude": 50.89219,
+    "longitude": 21.51974
+  },
+  {
+    "sourceId": "Q122546271",
+    "name": "zamek górny, Podzamcze 4A, Będzin",
+    "description": "zamek XIV w.  -  Będzin",
+    "latitude": 50.327159,
+    "longitude": 19.12909
+  },
+  {
+    "sourceId": "Q122546272",
+    "name": "ruiny zamku dolnego, Podzamcze 4A, Będzin",
+    "description": "zamek XIV w.  -  Będzin",
+    "latitude": 50.325941,
+    "longitude": 19.127646
+  },
+  {
+    "sourceId": "Q125373887",
+    "name": "zamek w Błoniu",
+    "description": "nieistniejący zamek w Polsce, w województwie mazowieckim",
+    "latitude": 52.208553,
+    "longitude": 20.639378
+  },
+  {
+    "sourceId": "Q125510803",
+    "name": "Zamek w Narzymiu",
+    "description": null,
+    "latitude": 53.180472,
+    "longitude": 20.253917
+  },
+  {
+    "sourceId": "Q125524498",
+    "name": "Zamek Średni w Malborku",
+    "description": "część zamku w Malborku",
+    "latitude": 54.040334,
+    "longitude": 19.028478
+  },
+  {
+    "sourceId": "Q125524499",
+    "name": "Polska; Malbork; Zamek Wysoki",
+    "description": "część zamku w Malborku, Zamek Wysoki",
+    "latitude": 54.039532,
+    "longitude": 19.027573
+  },
+  {
+    "sourceId": "Q126706005",
+    "name": "Zamek w Pruchniku",
+    "description": "ruiny zamku w Pruchniku",
+    "latitude": 49.90808,
+    "longitude": 22.5486
+  },
+  {
+    "sourceId": "Q126975465",
+    "name": "Zamek w Wyszogrodzie",
+    "description": null,
+    "latitude": 52.385861,
+    "longitude": 20.194111
+  },
+  {
+    "sourceId": "Q127700744",
+    "name": "Zamczysko w Waniewie",
+    "description": null,
+    "latitude": 53.080778,
+    "longitude": 22.823889
+  },
+  {
+    "sourceId": "Q127700771",
+    "name": "Zamek w Chrostowej",
+    "description": null,
+    "latitude": 49.905194,
+    "longitude": 20.319028
+  },
+  {
+    "sourceId": "Q1282858",
+    "name": "Zamek w Siedlisku",
+    "description": "zabytek nieruchomy w województwie lubuskim",
+    "latitude": 51.766667,
+    "longitude": 15.816667
+  },
+  {
+    "sourceId": "Q130192016",
+    "name": "Zamek w Gnieźnie",
+    "description": "rozebrany budynek",
+    "latitude": 52.536146,
+    "longitude": 17.590629
+  },
+  {
+    "sourceId": "Q130236898",
+    "name": "zamek w Kościuszkach",
+    "description": null,
+    "latitude": 53.653889,
+    "longitude": 15.039111
+  },
+  {
+    "sourceId": "Q130244144",
+    "name": "zamek w Wąwolnicy",
+    "description": "nieistniejący zamek w województwie lubelskim",
+    "latitude": 51.297444,
+    "longitude": 22.144778
+  },
+  {
+    "sourceId": "Q130252485",
+    "name": "zamek w Goniądzu",
+    "description": null,
+    "latitude": 53.491833,
+    "longitude": 22.736861
+  },
+  {
+    "sourceId": "Q130354281",
+    "name": "zamek w Choczu",
+    "description": "nieistniejący zamek w województwie wielkopolskim",
+    "latitude": 51.975139,
+    "longitude": 17.868333
+  },
+  {
+    "sourceId": "Q131148003",
+    "name": "Zamek Apenburg",
+    "description": "nieistniejący już pałac na Wzgórzach Mokrzyckich pomiędzy miejscowościami Mokrzyca Wielka, a Dargobądz zniszczony w 1945 roku , a całkowicie rozebrany po 1970",
+    "latitude": 53.872348,
+    "longitude": 14.560027
+  },
+  {
+    "sourceId": "Q131286475",
+    "name": "Zamek w Surażu",
+    "description": "niestniejący zamek w Polsce; stanowisko archeologiczne",
+    "latitude": 52.94325,
+    "longitude": 22.946611
+  },
+  {
+    "sourceId": "Q131406780",
+    "name": "Zamek w Rybotyczach",
+    "description": "Zamek na Podkarpaciu",
+    "latitude": 49.656111,
+    "longitude": 22.643611
+  },
+  {
+    "sourceId": "Q131455029",
+    "name": "Zamek w Łowiczu",
+    "description": "zamek",
+    "latitude": 52.110528,
+    "longitude": 19.929139
+  },
+  {
+    "sourceId": "Q131648262",
+    "name": "Zamek w Nakle",
+    "description": "dawny zamek w Nakle nad Notecią",
+    "latitude": 53.134917,
+    "longitude": 17.600111
+  },
+  {
+    "sourceId": "Q131699089",
+    "name": "wieża rycerska w Olbrachcicach Wielkich",
+    "description": "historyczny budynek w województwie dolnośląskim",
+    "latitude": 50.607155,
+    "longitude": 16.778856
+  },
+  {
+    "sourceId": "Q131752654",
+    "name": "zamek w Radoszycach",
+    "description": "zamek w województwie świętokrzyskim",
+    "latitude": 51.077083,
+    "longitude": 20.259389
+  },
+  {
+    "sourceId": "Q131920777",
+    "name": "zamek w Przyszowie",
+    "description": "nieistniejący zamek w Polsce",
+    "latitude": 50.48925,
+    "longitude": 21.999528
+  },
+  {
+    "sourceId": "Q131920820",
+    "name": "zamek w Osieku",
+    "description": "nieistniejący zamek w Polsce",
+    "latitude": 50.52,
+    "longitude": 21.442778
+  },
+  {
+    "sourceId": "Q131983263",
+    "name": "zamek w Krzywnicy",
+    "description": "zamek zachoway w stanie reliktów w województwie zachodniopomorskim",
+    "latitude": 53.422382,
+    "longitude": 15.195961
+  },
+  {
+    "sourceId": "Q132127044",
+    "name": "zamek w Brześciu Kujawskim",
+    "description": "nieistniejący zamek w Polsce",
+    "latitude": 52.602758,
+    "longitude": 18.899403
+  },
+  {
+    "sourceId": "Q132129288",
+    "name": "zamek w Inowrocławiu",
+    "description": null,
+    "latitude": 52.79675,
+    "longitude": 18.256639
+  },
+  {
+    "sourceId": "Q132147255",
+    "name": "zamek w Szarleju",
+    "description": "nieistniejący zamek  w Polsce na Kujawach",
+    "latitude": 52.715956,
+    "longitude": 18.308206
+  },
+  {
+    "sourceId": "Q132174092",
+    "name": "zamek w Gniewkowie",
+    "description": "zamek w Polsce, w województwie kujawsko-pomorskim",
+    "latitude": 52.895139,
+    "longitude": 18.405
+  },
+  {
+    "sourceId": "Q133822546",
+    "name": "Zamek w Radzanowie",
+    "description": "– nieistniejący zamek w miejscowości Radzanów położonej w północnej części województwa mazowieckiego",
+    "latitude": 52.944722,
+    "longitude": 20.088611
+  },
+  {
+    "sourceId": "Q134567377",
+    "name": "Gródek stożkowaty w Zabrzu-Mikulczycach",
+    "description": "stanowisko archeologiczne w Zabrzu",
+    "latitude": 50.341111,
+    "longitude": 18.769306
+  },
+  {
+    "sourceId": "Q134810757",
+    "name": "Zamek w Tucholi",
+    "description": null,
+    "latitude": 53.587778,
+    "longitude": 17.856111
+  },
+  {
+    "sourceId": "Q136093299",
+    "name": "Zamek w Wąsoszy",
+    "description": "nieistniejący zamek z XV wieku wybudowany przez książąt mazowieckich w Wąsoszy na ziemi wiskiej na terenie obecnego województwa podlaskiego",
+    "latitude": 53.518333,
+    "longitude": 22.3225
+  },
+  {
+    "sourceId": "Q136222210",
+    "name": "zamek w Łabiszynie",
+    "description": "nieistniejący zamek rycerski",
+    "latitude": 52.951222,
+    "longitude": 17.921972
+  },
+  {
+    "sourceId": "Q137993949",
+    "name": "zamek średniowieczny na Ślęży",
+    "description": "zamek położony na szczycie góry Ślęży w Polsce",
+    "latitude": 50.864803,
+    "longitude": 16.707963
+  },
+  {
+    "sourceId": "Q137994001",
+    "name": "zamek w Ustroniu",
+    "description": "obiekt warowny w Polsce",
+    "latitude": 51.183194,
+    "longitude": 15.635222
+  },
+  {
+    "sourceId": "Q1399252",
+    "name": "Zamek w Kliczkowie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.336389,
+    "longitude": 15.433611
+  },
+  {
+    "sourceId": "Q14906500",
+    "name": "Zamek w Papowie Biskupim",
+    "description": null,
+    "latitude": 53.251876,
+    "longitude": 18.564389
+  },
+  {
+    "sourceId": "Q15108260",
+    "name": "Zamek w Niemczy",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.719151,
+    "longitude": 16.835415
+  },
+  {
+    "sourceId": "Q15127780",
+    "name": "Zamek w Pieszycach",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.715672,
+    "longitude": 16.581864
+  },
+  {
+    "sourceId": "Q1563459",
+    "name": "Zamek w Nidzicy",
+    "description": null,
+    "latitude": 53.359657,
+    "longitude": 20.429056
+  },
+  {
+    "sourceId": "Q15641193",
+    "name": "zamek w Pęzinie",
+    "description": "zabytkowy budynek w Pęzinie",
+    "latitude": 53.34,
+    "longitude": 15.191945
+  },
+  {
+    "sourceId": "Q1571728",
+    "name": "Krzyżtopór",
+    "description": "ruiny zamku w miejscowości Ujazd, Polska",
+    "latitude": 50.713889,
+    "longitude": 21.310555
+  },
+  {
+    "sourceId": "Q1614407",
+    "name": "Zamek Homole",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.401603,
+    "longitude": 16.346258
+  },
+  {
+    "sourceId": "Q1629927",
+    "name": "zamek królewski w Sanoku",
+    "description": null,
+    "latitude": 49.562259,
+    "longitude": 22.209215
+  },
+  {
+    "sourceId": "Q16618855",
+    "name": "Zamek graniczny w Janowcu",
+    "description": "zabytek nieruchomy w województwie lubuskim",
+    "latitude": 51.588477,
+    "longitude": 15.471576
+  },
+  {
+    "sourceId": "Q16618858",
+    "name": "Zamek joannitów w Skarszewach",
+    "description": null,
+    "latitude": 54.072125,
+    "longitude": 18.444253
+  },
+  {
+    "sourceId": "Q16618861",
+    "name": "Zamek joannitów w Łagowie",
+    "description": "zabytek nieruchomy w województwie lubuskim",
+    "latitude": 52.334686,
+    "longitude": 15.292786
+  },
+  {
+    "sourceId": "Q16618864",
+    "name": "Zamek krzyżacki w Lęborku",
+    "description": null,
+    "latitude": 54.5433,
+    "longitude": 17.7533
+  },
+  {
+    "sourceId": "Q16618899",
+    "name": "Zamek w Chrzelicach",
+    "description": "ruina zamku",
+    "latitude": 50.4653,
+    "longitude": 17.7369
+  },
+  {
+    "sourceId": "Q16618902",
+    "name": "Zamek w Ciepłowodach",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.673747,
+    "longitude": 16.900172
+  },
+  {
+    "sourceId": "Q16618924",
+    "name": "Zamek w Dzięgielowie",
+    "description": "zabytkowy dwór obronny w Polsce",
+    "latitude": 49.715889,
+    "longitude": 18.717833
+  },
+  {
+    "sourceId": "Q16618929",
+    "name": "Zamek w Dąbrówce Starzeńskiej",
+    "description": null,
+    "latitude": 49.7822,
+    "longitude": 22.2356
+  },
+  {
+    "sourceId": "Q16619003",
+    "name": "Zamek w Krągu",
+    "description": "zabytkowy zamek na Pomorzu",
+    "latitude": 54.2135,
+    "longitude": 16.6993
+  },
+  {
+    "sourceId": "Q16619009",
+    "name": "Zamek w Leśnicy",
+    "description": null,
+    "latitude": 51.1464,
+    "longitude": 16.8706
+  },
+  {
+    "sourceId": "Q16619019",
+    "name": "Zamek w Mirosławcu",
+    "description": null,
+    "latitude": 53.3394,
+    "longitude": 16.0956
+  },
+  {
+    "sourceId": "Q16619027",
+    "name": "Zamek w Morągu",
+    "description": "Zamek krzyżacki w Morągu",
+    "latitude": 53.910583,
+    "longitude": 19.926417
+  },
+  {
+    "sourceId": "Q16619061",
+    "name": "Zamek w Prabutach",
+    "description": null,
+    "latitude": 53.7592,
+    "longitude": 19.1953
+  },
+  {
+    "sourceId": "Q16619092",
+    "name": "Zamek w Szamotułach",
+    "description": null,
+    "latitude": 52.6156,
+    "longitude": 16.5772
+  },
+  {
+    "sourceId": "Q17421969",
+    "name": "Zamek w Miłakowie",
+    "description": null,
+    "latitude": 54.010833,
+    "longitude": 20.071945
+  },
+  {
+    "sourceId": "Q1749058",
+    "name": "Zamek w Siestrzechowicach",
+    "description": null,
+    "latitude": 50.433889,
+    "longitude": 17.275278
+  },
+  {
+    "sourceId": "Q1756534",
+    "name": "Zamek Ujazdowski",
+    "description": "Zamek w Warszawie, znajdujący się w dzielnicy Śródmieście, na Ujazdowie",
+    "latitude": 52.219444,
+    "longitude": 21.030833
+  },
+  {
+    "sourceId": "Q17611248",
+    "name": "Zamek w Dankowie",
+    "description": null,
+    "latitude": 50.998639,
+    "longitude": 18.800805
+  },
+  {
+    "sourceId": "Q17611285",
+    "name": "Zamek w Krzepicach",
+    "description": "nieistniejący zamek w Polsce",
+    "latitude": 50.9675,
+    "longitude": 18.7211
+  },
+  {
+    "sourceId": "Q17750090",
+    "name": "Zamek w Witostowicach",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.682106,
+    "longitude": 17.04394
+  },
+  {
+    "sourceId": "Q1776945",
+    "name": "Zamek Piastowski w Opolu",
+    "description": null,
+    "latitude": 50.667175,
+    "longitude": 17.919425
+  },
+  {
+    "sourceId": "Q1780430",
+    "name": "Pieskowa Skała",
+    "description": "zamek we wsi Sołuszowa, Polska",
+    "latitude": 50.244167,
+    "longitude": 19.78
+  },
+  {
+    "sourceId": "Q18431638",
+    "name": "Zamek biskupów chełmińskich w Lubawie",
+    "description": null,
+    "latitude": 53.5047,
+    "longitude": 19.7542
+  },
+  {
+    "sourceId": "Q18431640",
+    "name": "Zamek biskupów płockich w Broku",
+    "description": null,
+    "latitude": 52.700917,
+    "longitude": 21.873889
+  },
+  {
+    "sourceId": "Q18431644",
+    "name": "Zamek biskupów warmińskich w Ornecie",
+    "description": null,
+    "latitude": 54.1153,
+    "longitude": 20.1278
+  },
+  {
+    "sourceId": "Q18431646",
+    "name": "Zamek w Bochotnicy",
+    "description": null,
+    "latitude": 51.339167,
+    "longitude": 21.987778
+  },
+  {
+    "sourceId": "Q18431651",
+    "name": "Zamek w Kożuchowie",
+    "description": "murowana warownia w Polsce",
+    "latitude": 51.7453,
+    "longitude": 15.5944
+  },
+  {
+    "sourceId": "Q18820",
+    "name": "Zamek Królewski na Wawelu",
+    "description": "zamek w Krakowie",
+    "latitude": 50.0544,
+    "longitude": 19.9366
+  },
+  {
+    "sourceId": "Q1893174",
+    "name": "Zamek w Goli Dzierżoniowskiej",
+    "description": null,
+    "latitude": 50.737984,
+    "longitude": 16.794331
+  },
+  {
+    "sourceId": "Q19400541",
+    "name": "Zamek w Czarnem",
+    "description": null,
+    "latitude": 53.6842,
+    "longitude": 16.9419
+  },
+  {
+    "sourceId": "Q19401677",
+    "name": "Zamek w Bobolicach",
+    "description": "zamek w Bobolicach, województwo dolnośląskie",
+    "latitude": 50.617713,
+    "longitude": 16.84862
+  },
+  {
+    "sourceId": "Q19401679",
+    "name": "Zamek w Czarnym Borze",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.776856,
+    "longitude": 16.127505
+  },
+  {
+    "sourceId": "Q19401685",
+    "name": "Zamek w Lubsku",
+    "description": null,
+    "latitude": 51.7856,
+    "longitude": 14.9675
+  },
+  {
+    "sourceId": "Q19401686",
+    "name": "Zamek w Nieszkowicach",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.704722,
+    "longitude": 16.974971
+  },
+  {
+    "sourceId": "Q19401695",
+    "name": "Zamek w Przewornie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.684611,
+    "longitude": 17.172734
+  },
+  {
+    "sourceId": "Q19401699",
+    "name": "Zamek w Wilkowie Wielkim",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.74944,
+    "longitude": 16.846299
+  },
+  {
+    "sourceId": "Q19632309",
+    "name": "Zamek w Kłaczynie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.941274,
+    "longitude": 16.19326
+  },
+  {
+    "sourceId": "Q19754420",
+    "name": "Zamek w Sielcu",
+    "description": null,
+    "latitude": 51.0338,
+    "longitude": 23.5084
+  },
+  {
+    "sourceId": "Q19851255",
+    "name": "Zamek w Bierutowie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.12397,
+    "longitude": 17.545007
+  },
+  {
+    "sourceId": "Q20033141",
+    "name": "Zamek w Łęcznej",
+    "description": null,
+    "latitude": 51.3082,
+    "longitude": 22.8809
+  },
+  {
+    "sourceId": "Q20033785",
+    "name": "Kościół ewangelicki w Jędrzychowie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.457512,
+    "longitude": 16.02869
+  },
+  {
+    "sourceId": "Q20033920",
+    "name": "Pałac w Dobroszycach",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.26717,
+    "longitude": 17.336986
+  },
+  {
+    "sourceId": "Q20034271",
+    "name": "Zamek w Olszanicy",
+    "description": "nieistniejący zabytek w Olszanicy",
+    "latitude": 51.2069,
+    "longitude": 15.8069
+  },
+  {
+    "sourceId": "Q20034275",
+    "name": "Zamek w Świerzawie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.0147,
+    "longitude": 15.8928
+  },
+  {
+    "sourceId": "Q2029186",
+    "name": "Zamek joannitów w Słońsku",
+    "description": "zabytek nieruchomy w województwie lubuskim",
+    "latitude": 52.5708,
+    "longitude": 14.8067
+  },
+  {
+    "sourceId": "Q21155924",
+    "name": "Ruiny zamku Ogrodzieniec",
+    "description": "ruiny średniowiecznego zamku w Podzamczu",
+    "latitude": 50.453261,
+    "longitude": 19.552145
+  },
+  {
+    "sourceId": "Q2147028",
+    "name": "Zamek w Niedzicy",
+    "description": "zabytkowy zamek w Polsce",
+    "latitude": 49.422306,
+    "longitude": 20.319642
+  },
+  {
+    "sourceId": "Q2193788",
+    "name": "Zamek w Będzinie",
+    "description": "zamek w Polsce",
+    "latitude": 50.327217,
+    "longitude": 19.129144
+  },
+  {
+    "sourceId": "Q2240052",
+    "name": "Zamek w Węgorzewie",
+    "description": null,
+    "latitude": 54.2106,
+    "longitude": 21.7417
+  },
+  {
+    "sourceId": "Q2240580",
+    "name": "Zamek w Człuchowie",
+    "description": null,
+    "latitude": 53.664222,
+    "longitude": 17.362472
+  },
+  {
+    "sourceId": "Q2241006",
+    "name": "Zamek w Karpnikach",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.8464,
+    "longitude": 15.85
+  },
+  {
+    "sourceId": "Q2241816",
+    "name": "Pałac w Kamieńcu Ząbkowickim",
+    "description": "zabytkowy pałac w Polsce",
+    "latitude": 50.520833,
+    "longitude": 16.880833
+  },
+  {
+    "sourceId": "Q2242703",
+    "name": "Zamek w Ratnie Dolnym",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.505946,
+    "longitude": 16.455219
+  },
+  {
+    "sourceId": "Q2243270",
+    "name": "Zamek Książąt Pomorskich w Darłowie",
+    "description": "zamek gotycki w Polsce",
+    "latitude": 54.419521,
+    "longitude": 16.412348
+  },
+  {
+    "sourceId": "Q2244270",
+    "name": "zamek w Wolinie",
+    "description": "zniszczony zamek w Wolinie",
+    "latitude": 53.844722,
+    "longitude": 14.632778
+  },
+  {
+    "sourceId": "Q2244362",
+    "name": "zamek w Pułtusku",
+    "description": "rezydencja w województwie mazowieckim",
+    "latitude": 52.70375,
+    "longitude": 21.094917
+  },
+  {
+    "sourceId": "Q23134201",
+    "name": "Zamek w Braniewie",
+    "description": null,
+    "latitude": 54.3818,
+    "longitude": 19.8257
+  },
+  {
+    "sourceId": "Q2333049",
+    "name": "Starostwo drahimskie",
+    "description": null,
+    "latitude": 53.6019,
+    "longitude": 16.1956
+  },
+  {
+    "sourceId": "Q2379846",
+    "name": "Zamek w Golubiu",
+    "description": "zamek w Polsce",
+    "latitude": 53.115437,
+    "longitude": 19.049775
+  },
+  {
+    "sourceId": "Q241225",
+    "name": "Zamek Nowy Dwór",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.734333,
+    "longitude": 16.293861
+  },
+  {
+    "sourceId": "Q24941461",
+    "name": "Zamek w Środzie Śląskiej",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.164306,
+    "longitude": 16.603472
+  },
+  {
+    "sourceId": "Q24945026",
+    "name": "Zamek w Krajowie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.125639,
+    "longitude": 16.066389
+  },
+  {
+    "sourceId": "Q24945545",
+    "name": "Zamek (Pałac) w Zbrosławicach",
+    "description": "zabytkowy budynek w Zbrosławicach",
+    "latitude": 50.416944,
+    "longitude": 18.759083
+  },
+  {
+    "sourceId": "Q24945559",
+    "name": "Zamek w Lublińcu",
+    "description": null,
+    "latitude": 50.6663,
+    "longitude": 18.67869
+  },
+  {
+    "sourceId": "Q24945700",
+    "name": "Zamek w Rogowie Sobóckim",
+    "description": null,
+    "latitude": 50.928611,
+    "longitude": 16.758889
+  },
+  {
+    "sourceId": "Q2604117",
+    "name": "Zamek w Lublinie",
+    "description": null,
+    "latitude": 51.200528,
+    "longitude": 22.571733
+  },
+  {
+    "sourceId": "Q26256353",
+    "name": "Zamek w Kuryłówce",
+    "description": null,
+    "latitude": 50.289167,
+    "longitude": 22.471389
+  },
+  {
+    "sourceId": "Q29363751",
+    "name": "Zamek w Strzelcach Opolskich",
+    "description": null,
+    "latitude": 50.509722,
+    "longitude": 18.3
+  },
+  {
+    "sourceId": "Q2969507",
+    "name": "Zamek w Krasiczynie",
+    "description": "zabytkowy budynek w Polsce",
+    "latitude": 49.7764,
+    "longitude": 22.649367
+  },
+  {
+    "sourceId": "Q29974491",
+    "name": "Ruiny zamku (Góra Zamkowa)",
+    "description": null,
+    "latitude": 53.309167,
+    "longitude": 18.372667
+  },
+  {
+    "sourceId": "Q29974596",
+    "name": "Ruiny zamku w Lipienku",
+    "description": null,
+    "latitude": 53.266444,
+    "longitude": 18.651278
+  },
+  {
+    "sourceId": "Q29975162",
+    "name": "ruiny zamku",
+    "description": "Ruiny Zamku Krzyżackiego w Pokrzywnie",
+    "latitude": 53.436306,
+    "longitude": 18.850194
+  },
+  {
+    "sourceId": "Q29975539",
+    "name": "Zespół zamkowy w Rogóźno-Zamku",
+    "description": null,
+    "latitude": 53.519605,
+    "longitude": 18.952495
+  },
+  {
+    "sourceId": "Q29975541",
+    "name": "ruiny zamku w Rogoźnie",
+    "description": null,
+    "latitude": 53.519444,
+    "longitude": 18.951944
+  },
+  {
+    "sourceId": "Q30038534",
+    "name": "Ruiny zamku w Małej Nieszawce",
+    "description": null,
+    "latitude": 53.003556,
+    "longitude": 18.538194
+  },
+  {
+    "sourceId": "Q30041254",
+    "name": "Zamek",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.737935,
+    "longitude": 16.794268
+  },
+  {
+    "sourceId": "Q30046566",
+    "name": "Zamek (z 3 ścianami kurtynowymi dziedzińców południowego i północnego)",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.350897,
+    "longitude": 16.633214
+  },
+  {
+    "sourceId": "Q30046593",
+    "name": "Zamek (ruina)",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.267131,
+    "longitude": 16.751874
+  },
+  {
+    "sourceId": "Q30049573",
+    "name": "Zamek Leśna",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.412203,
+    "longitude": 16.457734
+  },
+  {
+    "sourceId": "Q30055485",
+    "name": "Zamek Paulinum",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.891806,
+    "longitude": 15.760806
+  },
+  {
+    "sourceId": "Q30062524",
+    "name": "Zamek książąt Sułkowskich",
+    "description": "zamek w Bielsku-Białej",
+    "latitude": 49.82176,
+    "longitude": 19.044569
+  },
+  {
+    "sourceId": "Q30066795",
+    "name": "pałac w Tworogu",
+    "description": "zabytkowy budynek w Tworogu",
+    "latitude": 50.531879,
+    "longitude": 18.719076
+  },
+  {
+    "sourceId": "Q30077924",
+    "name": "Zespół pałacowy (zamek wodny)",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.390503,
+    "longitude": 15.946027
+  },
+  {
+    "sourceId": "Q30081704",
+    "name": "Pensjonat Zamek przy Lesie Bukowym",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.30308,
+    "longitude": 17.074188
+  },
+  {
+    "sourceId": "Q30083776",
+    "name": "Zamek w Smolcu",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.07564,
+    "longitude": 16.884446
+  },
+  {
+    "sourceId": "Q30083860",
+    "name": "Dwór (zamek)",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.034611,
+    "longitude": 16.989804
+  },
+  {
+    "sourceId": "Q30084045",
+    "name": "Wieża mieszkalna w Biestrzykowie",
+    "description": null,
+    "latitude": 51.032497,
+    "longitude": 17.040232
+  },
+  {
+    "sourceId": "Q30089389",
+    "name": "Zamek w Starej Kraśnicy",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.00998,
+    "longitude": 15.900638
+  },
+  {
+    "sourceId": "Q30092090",
+    "name": "zamek w Bykach",
+    "description": null,
+    "latitude": 51.436838,
+    "longitude": 19.66182
+  },
+  {
+    "sourceId": "Q30092203",
+    "name": "Ruiny zamku w Drzewicy",
+    "description": null,
+    "latitude": 51.449468,
+    "longitude": 20.479014
+  },
+  {
+    "sourceId": "Q30096936",
+    "name": "Ruiny zamku Podbolesławiec",
+    "description": null,
+    "latitude": 51.197669,
+    "longitude": 18.182652
+  },
+  {
+    "sourceId": "Q30096945",
+    "name": "Pałac, tzw. Zamek",
+    "description": null,
+    "latitude": 51.16355,
+    "longitude": 18.194917
+  },
+  {
+    "sourceId": "Q30097319",
+    "name": "Ruina zamku",
+    "description": null,
+    "latitude": 51.9115,
+    "longitude": 23.610306
+  },
+  {
+    "sourceId": "Q30098909",
+    "name": "Ruiny zamku w Kryłowie",
+    "description": null,
+    "latitude": 50.679222,
+    "longitude": 24.062333
+  },
+  {
+    "sourceId": "Q30099962",
+    "name": "Zamek, ob. mleczarnia",
+    "description": null,
+    "latitude": 51.176861,
+    "longitude": 22.282611
+  },
+  {
+    "sourceId": "Q30100238",
+    "name": "Zamek, tzw. Wieża Ariańska",
+    "description": null,
+    "latitude": 51.236444,
+    "longitude": 22.2425
+  },
+  {
+    "sourceId": "Q30100901",
+    "name": "D. więzienie",
+    "description": null,
+    "latitude": 51.250236,
+    "longitude": 22.572722
+  },
+  {
+    "sourceId": "Q30102611",
+    "name": "Stary pałac, tzw. zamek",
+    "description": null,
+    "latitude": 51.285333,
+    "longitude": 22.210583
+  },
+  {
+    "sourceId": "Q30104495",
+    "name": "podziemne relikty zamku w Gębicach",
+    "description": "zabytek w Gębicach",
+    "latitude": 51.87049,
+    "longitude": 14.81863
+  },
+  {
+    "sourceId": "Q30107625",
+    "name": "Ruiny zamku w Borowie Polskim",
+    "description": "zabytek nieruchomy w województwie lubuskim",
+    "latitude": 51.699444,
+    "longitude": 15.670833
+  },
+  {
+    "sourceId": "Q30107659",
+    "name": "zamek w Miłakowie",
+    "description": "zabytkowy budynek w Miłakowie",
+    "latitude": 51.67754,
+    "longitude": 15.79466
+  },
+  {
+    "sourceId": "Q30107868",
+    "name": "Ruiny zamku",
+    "description": "zabytek nieruchomy w województwie lubuskim",
+    "latitude": 51.768333,
+    "longitude": 15.809722
+  },
+  {
+    "sourceId": "Q30108382",
+    "name": "Pałac, tzw. nowy zamek",
+    "description": "zabytek nieruchomy w województwie lubuskim",
+    "latitude": 52.517428,
+    "longitude": 15.24486
+  },
+  {
+    "sourceId": "Q30135595",
+    "name": "Zamek joannitów, ob. szpital",
+    "description": "zabytek nieruchomy w województwie lubuskim",
+    "latitude": 52.25052,
+    "longitude": 15.53345
+  },
+  {
+    "sourceId": "Q30136746",
+    "name": "zamek, ob. spichlerz w Białowicach",
+    "description": "zabytek w Białowicach",
+    "latitude": 51.77166,
+    "longitude": 15.16916
+  },
+  {
+    "sourceId": "Q30136945",
+    "name": "Zamek (z wieżą)",
+    "description": "zabytek nieruchomy w województwie lubuskim",
+    "latitude": 52.086667,
+    "longitude": 15.6275
+  },
+  {
+    "sourceId": "Q30142733",
+    "name": "Zamek, poł. XVI",
+    "description": "zabytek nieruchomy w województwie lubuskim",
+    "latitude": 51.69478,
+    "longitude": 15.30419
+  },
+  {
+    "sourceId": "Q30143243",
+    "name": "zamek Kotwiczów w Lubsku",
+    "description": "rezydencja w województwie lubuskim",
+    "latitude": 51.789444,
+    "longitude": 14.969167
+  },
+  {
+    "sourceId": "Q30143652",
+    "name": "Zamek Dewinów",
+    "description": "zabytek nieruchomy w województwie lubuskim",
+    "latitude": 51.63991,
+    "longitude": 15.14149
+  },
+  {
+    "sourceId": "Q30144121",
+    "name": "zamek salinarny w Bochni",
+    "description": "zabytkowy budynek w Bochni",
+    "latitude": 49.97062,
+    "longitude": 20.42842
+  },
+  {
+    "sourceId": "Q30161049",
+    "name": "Zamek w Pieskowej Skale",
+    "description": null,
+    "latitude": 50.24423,
+    "longitude": 19.779774
+  },
+  {
+    "sourceId": "Q30182382",
+    "name": "Zamek, ok.1290",
+    "description": null,
+    "latitude": 49.422535,
+    "longitude": 20.319732
+  },
+  {
+    "sourceId": "Q30184083",
+    "name": "Ruiny zamku w Szafiarach",
+    "description": null,
+    "latitude": 49.438,
+    "longitude": 20.0168
+  },
+  {
+    "sourceId": "Q30223262",
+    "name": "Zamek Joannitów w Grobnikach",
+    "description": "budowla z XVI-XVIII w. w Polsce",
+    "latitude": 50.194,
+    "longitude": 17.866306
+  },
+  {
+    "sourceId": "Q30223580",
+    "name": "Ruiny pałacu Gaszynów",
+    "description": null,
+    "latitude": 50.081111,
+    "longitude": 18.000139
+  },
+  {
+    "sourceId": "Q30223709",
+    "name": "Ruina zamku w Nowej Cerekwi",
+    "description": null,
+    "latitude": 50.093394,
+    "longitude": 17.927025
+  },
+  {
+    "sourceId": "Q30225986",
+    "name": "Ruina zamku w Zakrzowie",
+    "description": null,
+    "latitude": 50.482667,
+    "longitude": 18.078056
+  },
+  {
+    "sourceId": "Q30226037",
+    "name": "Zamek w Krapkowicach",
+    "description": null,
+    "latitude": 50.474528,
+    "longitude": 17.968778
+  },
+  {
+    "sourceId": "Q30226087",
+    "name": "Ruiny zamku w Krapkowicach-Otmęcie",
+    "description": null,
+    "latitude": 50.486222,
+    "longitude": 17.969611
+  },
+  {
+    "sourceId": "Q30227794",
+    "name": "Zamek w Dąbrowie",
+    "description": null,
+    "latitude": 50.679778,
+    "longitude": 17.747389
+  },
+  {
+    "sourceId": "Q30228203",
+    "name": "Zamek w Karłowicach",
+    "description": "zabytek w Polsce",
+    "latitude": 50.813056,
+    "longitude": 17.765278
+  },
+  {
+    "sourceId": "Q30228365",
+    "name": "Zamek w Białej",
+    "description": null,
+    "latitude": 50.386685,
+    "longitude": 17.660788
+  },
+  {
+    "sourceId": "Q30229037",
+    "name": "Zespół zamkowy w Trzebinie",
+    "description": null,
+    "latitude": 50.291722,
+    "longitude": 17.603806
+  },
+  {
+    "sourceId": "Q30229045",
+    "name": "Ruina zamku w Trzebinie",
+    "description": null,
+    "latitude": 50.291583,
+    "longitude": 17.603611
+  },
+  {
+    "sourceId": "Q30229166",
+    "name": "Zamek w Łące Prudnickiej",
+    "description": "zamek w Polsce",
+    "latitude": 50.316306,
+    "longitude": 17.536722
+  },
+  {
+    "sourceId": "Q30236725",
+    "name": "Wieża zamku górnego z fragmentem murów, ob. fragment zabudowań Liceum Technicznego",
+    "description": null,
+    "latitude": 50.669824,
+    "longitude": 17.925213
+  },
+  {
+    "sourceId": "Q30246104",
+    "name": "Zamek w Piotrowicach Nyskich",
+    "description": null,
+    "latitude": 50.41244,
+    "longitude": 17.15445
+  },
+  {
+    "sourceId": "Q30246212",
+    "name": "Dwór z basztą (nr 10/10a) w Lisich Kątach",
+    "description": "zabytek w województwie opolskim, w powiecie nyskim",
+    "latitude": 50.42563,
+    "longitude": 17.01318
+  },
+  {
+    "sourceId": "Q30246459",
+    "name": "Pałac w Biechowie",
+    "description": "zabytkowy pałac",
+    "latitude": 50.556663,
+    "longitude": 17.258433
+  },
+  {
+    "sourceId": "Q30512795",
+    "name": "Pozostałości zamku, 4 ćw. XVI",
+    "description": null,
+    "latitude": 49.907979,
+    "longitude": 22.548576
+  },
+  {
+    "sourceId": "Q30570879",
+    "name": "Ruiny zamku, przed 1469",
+    "description": "zamek 2. poł. XVI w.  -  Tykocin",
+    "latitude": 53.21312,
+    "longitude": 22.770861
+  },
+  {
+    "sourceId": "Q30579372",
+    "name": "Relikty fundamentów zamku ze wzgórzem zamkowym",
+    "description": null,
+    "latitude": 53.551333,
+    "longitude": 23.453222
+  },
+  {
+    "sourceId": "Q30581910",
+    "name": "dwór (zamek-zachowane piwnice) w Tuchomiu",
+    "description": "zabytek w Tuchomiu",
+    "latitude": 54.10739,
+    "longitude": 17.32893
+  },
+  {
+    "sourceId": "Q30581924",
+    "name": "Ruina zamku",
+    "description": null,
+    "latitude": 53.686098,
+    "longitude": 16.940493
+  },
+  {
+    "sourceId": "Q30582946",
+    "name": "zamek krzyżacki, ob. dom mieszkalny z kaplicą filialną Św. Trójcy w Grabinach-Zameczku",
+    "description": "zabytek w Grabinach-Zameczku",
+    "latitude": 54.23697,
+    "longitude": 18.74617
+  },
+  {
+    "sourceId": "Q30584093",
+    "name": "Zespół zamkowy",
+    "description": null,
+    "latitude": 53.984862,
+    "longitude": 18.194843
+  },
+  {
+    "sourceId": "Q30904571",
+    "name": "Zamek krzyżacki w Elblągu",
+    "description": null,
+    "latitude": 54.156667,
+    "longitude": 19.394778
+  },
+  {
+    "sourceId": "Q30908308",
+    "name": "Zamek w Wąbrzeźnie",
+    "description": null,
+    "latitude": 53.283333,
+    "longitude": 18.938333
+  },
+  {
+    "sourceId": "Q31854251",
+    "name": "Ruiny zamku",
+    "description": null,
+    "latitude": 53.921778,
+    "longitude": 21.303444
+  },
+  {
+    "sourceId": "Q32040284",
+    "name": "Ruiny zamku wraz z kamiennymi obwarowaniami znajdującymi się w odległości ok. 20 m od zamku",
+    "description": null,
+    "latitude": 53.630694,
+    "longitude": 21.809583
+  },
+  {
+    "sourceId": "Q32147914",
+    "name": "Ruiny zamku biskupiego",
+    "description": null,
+    "latitude": 51.775408,
+    "longitude": 16.986674
+  },
+  {
+    "sourceId": "Q32979545",
+    "name": "Pozostałości zameczku",
+    "description": null,
+    "latitude": 51.705916,
+    "longitude": 18.387478
+  },
+  {
+    "sourceId": "Q33001613",
+    "name": "Zamek w Koźminie Wielkopolskim",
+    "description": null,
+    "latitude": 51.824161,
+    "longitude": 17.451008
+  },
+  {
+    "sourceId": "Q33085867",
+    "name": "Zamek w Ostrzeszowie",
+    "description": "ruiny zamku w Ostrzeszowie",
+    "latitude": 51.426972,
+    "longitude": 17.93249
+  },
+  {
+    "sourceId": "Q33092878",
+    "name": "dwór II, tzw. zamek w Starym Sielcu",
+    "description": "zabytkowy budynek w Starym Sielcu",
+    "latitude": 51.65801,
+    "longitude": 17.14952
+  },
+  {
+    "sourceId": "Q33092995",
+    "name": "Pałac w Golejewku",
+    "description": null,
+    "latitude": 51.61881,
+    "longitude": 17.02538
+  },
+  {
+    "sourceId": "Q33138549",
+    "name": "Ruiny zamku, XV/XVI",
+    "description": null,
+    "latitude": 52.88437,
+    "longitude": 17.233382
+  },
+  {
+    "sourceId": "Q33249000",
+    "name": "Zamek (relikty zabudowy i teren), ob. zakład karny",
+    "description": null,
+    "latitude": 53.674833,
+    "longitude": 15.1225
+  },
+  {
+    "sourceId": "Q33251291",
+    "name": "Nowy zamek w Płotach",
+    "description": "zabytkowy budynek w Płotach",
+    "latitude": 53.8018,
+    "longitude": 15.26964
+  },
+  {
+    "sourceId": "Q33254678",
+    "name": "Zamek templariuszy (joannitów)",
+    "description": null,
+    "latitude": 53.031167,
+    "longitude": 14.623833
+  },
+  {
+    "sourceId": "Q33303025",
+    "name": "Ruina zamku",
+    "description": "ruiny zamku w Resku, w województwie zachodniopomorskim",
+    "latitude": 53.771306,
+    "longitude": 15.406111
+  },
+  {
+    "sourceId": "Q33325666",
+    "name": "ruiny zamku w Krępcewie",
+    "description": "zabytek w województwie zachodniopomorskim",
+    "latitude": 53.27821,
+    "longitude": 15.15449
+  },
+  {
+    "sourceId": "Q33330455",
+    "name": "Zamek (dec. pałac), ob. biblioteka publiczna",
+    "description": null,
+    "latitude": 53.764974,
+    "longitude": 16.091149
+  },
+  {
+    "sourceId": "Q33384191",
+    "name": "Zamek (ruina)",
+    "description": null,
+    "latitude": 53.011889,
+    "longitude": 20.128667
+  },
+  {
+    "sourceId": "Q33419882",
+    "name": "Ruiny zamku",
+    "description": null,
+    "latitude": 51.162167,
+    "longitude": 21.240833
+  },
+  {
+    "sourceId": "Q33488508",
+    "name": "zamek w Mokrsku Górnym",
+    "description": "ruiny zamku w Polsce",
+    "latitude": 50.693306,
+    "longitude": 20.4375
+  },
+  {
+    "sourceId": "Q33507897",
+    "name": "Ruiny zamku w Podgrodziu",
+    "description": null,
+    "latitude": 50.903333,
+    "longitude": 21.545361
+  },
+  {
+    "sourceId": "Q33512804",
+    "name": "Ruiny zamku w Rytwianach",
+    "description": null,
+    "latitude": 50.52925,
+    "longitude": 21.2025
+  },
+  {
+    "sourceId": "Q33513094",
+    "name": "Zamek, następnie pałac",
+    "description": null,
+    "latitude": 50.597167,
+    "longitude": 21.100681
+  },
+  {
+    "sourceId": "Q3493915",
+    "name": "Zamek w Mirowie",
+    "description": "zamek w Małopolsce (małopolska część woj. śląskiego)",
+    "latitude": 50.614722,
+    "longitude": 19.475
+  },
+  {
+    "sourceId": "Q3509540",
+    "name": "Zamek w Bobolicach",
+    "description": "zamek w Małopolsce (małopolska część woj. śląskiego)",
+    "latitude": 50.613333,
+    "longitude": 19.493055
+  },
+  {
+    "sourceId": "Q40835684",
+    "name": "Zamek Książęcy w Lwówku Śląskim",
+    "description": "niezachowana średniowieczna budowla obronna w Lwówku Śląskim, Polska",
+    "latitude": 51.10945,
+    "longitude": 15.58447
+  },
+  {
+    "sourceId": "Q4179790",
+    "name": "Zamek w Rzeszowie",
+    "description": "zamek w Polsce",
+    "latitude": 50.032222,
+    "longitude": 22.000555
+  },
+  {
+    "sourceId": "Q4185884",
+    "name": "Zamek Książąt Pomorskich w Słupsku",
+    "description": null,
+    "latitude": 54.4648,
+    "longitude": 17.0343
+  },
+  {
+    "sourceId": "Q4258675",
+    "name": "Zamek Królewski w Łęczycy",
+    "description": null,
+    "latitude": 52.058943,
+    "longitude": 19.20384
+  },
+  {
+    "sourceId": "Q442169",
+    "name": "Zamek Książąt Pomorskich w Szczecinie",
+    "description": null,
+    "latitude": 53.426205,
+    "longitude": 14.560361
+  },
+  {
+    "sourceId": "Q4450967",
+    "name": "Zamek w Bydlinie",
+    "description": "ruiny zamku w Polsce",
+    "latitude": 50.3888,
+    "longitude": 19.6428
+  },
+  {
+    "sourceId": "Q4497261",
+    "name": "Zamek w Chęcinach",
+    "description": "zamek w Polsce",
+    "latitude": 50.797222,
+    "longitude": 20.460278
+  },
+  {
+    "sourceId": "Q4531273",
+    "name": "Zamek w Ełku",
+    "description": null,
+    "latitude": 53.818611,
+    "longitude": 22.341667
+  },
+  {
+    "sourceId": "Q4860010",
+    "name": "Zamek w Barczewie",
+    "description": null,
+    "latitude": 53.828889,
+    "longitude": 20.691667
+  },
+  {
+    "sourceId": "Q48848918",
+    "name": "Wieża rycerska w Witkowie",
+    "description": "zabytek nieruchomy w województwie lubuskim",
+    "latitude": 51.628528,
+    "longitude": 15.519806
+  },
+  {
+    "sourceId": "Q48865940",
+    "name": "Zamek Bierzgłowski",
+    "description": null,
+    "latitude": 53.106389,
+    "longitude": 18.460194
+  },
+  {
+    "sourceId": "Q4896284",
+    "name": "Zamek w Besiekierach",
+    "description": null,
+    "latitude": 52.1531,
+    "longitude": 18.9649
+  },
+  {
+    "sourceId": "Q4904327",
+    "name": "Zamek w Bieczu",
+    "description": "nieistniejący zamek w Polsce",
+    "latitude": 51.809,
+    "longitude": 14.83
+  },
+  {
+    "sourceId": "Q491322",
+    "name": "Zamek Grodziec",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.177222,
+    "longitude": 15.759222
+  },
+  {
+    "sourceId": "Q4937040",
+    "name": "Zamek w Bodzentynie",
+    "description": "ruiny zamku w Polsce",
+    "latitude": 50.94196,
+    "longitude": 20.95141
+  },
+  {
+    "sourceId": "Q4973941",
+    "name": "Zamek w Broniszowie",
+    "description": "zabytek nieruchomy w województwie lubuskim",
+    "latitude": 51.779972,
+    "longitude": 15.490333
+  },
+  {
+    "sourceId": "Q50999296",
+    "name": "Wieża rycerska w Rakowicach Wielkich",
+    "description": "zabytkowa budowla w Polsce",
+    "latitude": 51.12787,
+    "longitude": 15.56896
+  },
+  {
+    "sourceId": "Q511254",
+    "name": "Zamek Chojnik",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.833611,
+    "longitude": 15.643611
+  },
+  {
+    "sourceId": "Q524338",
+    "name": "Zamek w Kórniku",
+    "description": null,
+    "latitude": 52.243917,
+    "longitude": 17.090843
+  },
+  {
+    "sourceId": "Q52961",
+    "name": "Zamek Królewski w Poznaniu",
+    "description": "zamek w Polsce",
+    "latitude": 52.40913,
+    "longitude": 16.930985
+  },
+  {
+    "sourceId": "Q5319923",
+    "name": "Pałac Tarnowskich w Tarnobrzegu",
+    "description": "pałac w Polsce",
+    "latitude": 50.579525,
+    "longitude": 21.676627
+  },
+  {
+    "sourceId": "Q5321022",
+    "name": "zamek w Dębnie",
+    "description": "zamek w Polsce",
+    "latitude": 49.964239,
+    "longitude": 20.715581
+  },
+  {
+    "sourceId": "Q5420724",
+    "name": "Zamek biskupów warmińskich w Lidzbarku Warmińskim",
+    "description": null,
+    "latitude": 54.125761,
+    "longitude": 20.582856
+  },
+  {
+    "sourceId": "Q550174",
+    "name": "Zamek Grodztwo w Kamiennej Górze",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.791051,
+    "longitude": 16.036812
+  },
+  {
+    "sourceId": "Q5574254",
+    "name": "Zamek w Gniewie",
+    "description": "zamek zbudowany przez zakon krzyżacki w latach 1290 - 1330",
+    "latitude": 53.83433,
+    "longitude": 18.828006
+  },
+  {
+    "sourceId": "Q56327298",
+    "name": "Zamek w Żarnowcu",
+    "description": "nieistniejący zamek w Polsce",
+    "latitude": 50.484444,
+    "longitude": 19.863056
+  },
+  {
+    "sourceId": "Q56328357",
+    "name": "Wieża książęca w Rakowicach Wielkich",
+    "description": null,
+    "latitude": 51.13257,
+    "longitude": 15.56315
+  },
+  {
+    "sourceId": "Q56328543",
+    "name": "Zameczek w Płóczkach Dolnych",
+    "description": null,
+    "latitude": 51.10458,
+    "longitude": 15.55391
+  },
+  {
+    "sourceId": "Q56338458",
+    "name": "Zamek w Jasińcu Nowym",
+    "description": null,
+    "latitude": 53.347194,
+    "longitude": 18.042
+  },
+  {
+    "sourceId": "Q5734420",
+    "name": "Zamek w Tykocinie",
+    "description": "Zamek w Polsce, woj podlaskie",
+    "latitude": 53.2133,
+    "longitude": 22.7708
+  },
+  {
+    "sourceId": "Q60862081",
+    "name": "Zamek Pirszyn",
+    "description": null,
+    "latitude": 51.087981,
+    "longitude": 15.485809
+  },
+  {
+    "sourceId": "Q60862133",
+    "name": "Dwór w Ślęzie",
+    "description": null,
+    "latitude": 51.034754,
+    "longitude": 16.9897
+  },
+  {
+    "sourceId": "Q614041",
+    "name": "Zamek w Baranowie Sandomierskim",
+    "description": "zamek w Polsce",
+    "latitude": 50.501944,
+    "longitude": 21.533333
+  },
+  {
+    "sourceId": "Q615112",
+    "name": "Zamek w Łomży",
+    "description": null,
+    "latitude": 53.18,
+    "longitude": 22.085
+  },
+  {
+    "sourceId": "Q628867",
+    "name": "Zamek Karpień",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.330972,
+    "longitude": 16.923472
+  },
+  {
+    "sourceId": "Q633237",
+    "name": "Zamek w Iłży",
+    "description": "ruiny zamku w Polsce",
+    "latitude": 51.162222,
+    "longitude": 21.24
+  },
+  {
+    "sourceId": "Q6333019",
+    "name": "Zamek w Otmuchowie",
+    "description": null,
+    "latitude": 50.46374,
+    "longitude": 17.171801
+  },
+  {
+    "sourceId": "Q6334063",
+    "name": "Zamek w Nowym Wiśniczu",
+    "description": null,
+    "latitude": 49.9156,
+    "longitude": 20.4649
+  },
+  {
+    "sourceId": "Q6380677",
+    "name": "Zamek Tenczyn",
+    "description": "ruiny zamku we wsi Rudno, Polska",
+    "latitude": 50.102242,
+    "longitude": 19.581842
+  },
+  {
+    "sourceId": "Q6388727",
+    "name": "Zamek w Czchowie",
+    "description": null,
+    "latitude": 49.8331,
+    "longitude": 20.6772
+  },
+  {
+    "sourceId": "Q6421946",
+    "name": "Zamek w Melsztynie",
+    "description": "Ruiny zamku w Melsztynie",
+    "latitude": 49.869076,
+    "longitude": 20.772491
+  },
+  {
+    "sourceId": "Q6428862",
+    "name": "Zamek w Konarach",
+    "description": null,
+    "latitude": 50.685833,
+    "longitude": 21.368889
+  },
+  {
+    "sourceId": "Q648064",
+    "name": "Zamek w Ćmielowie",
+    "description": null,
+    "latitude": 50.892,
+    "longitude": 21.519528
+  },
+  {
+    "sourceId": "Q65063750",
+    "name": "Zamek w Prudniku",
+    "description": "obecnie nieistniejący zamek, który znajdował się na Placu Zamkowym w Prudniku",
+    "latitude": 50.322958,
+    "longitude": 17.578392
+  },
+  {
+    "sourceId": "Q677198",
+    "name": "Zamek Szczerba",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.194828,
+    "longitude": 16.620075
+  },
+  {
+    "sourceId": "Q7031886",
+    "name": "Zamek Niesytno",
+    "description": "zabytkowy inny element obronny w województwie dolnośląskim, w powiecie jaworskim",
+    "latitude": 50.90432,
+    "longitude": 16.00362
+  },
+  {
+    "sourceId": "Q7067219",
+    "name": "Zamek Królewski w Nowym Sączu",
+    "description": null,
+    "latitude": 49.628889,
+    "longitude": 20.689167
+  },
+  {
+    "sourceId": "Q71279",
+    "name": "Zamek w Malborku",
+    "description": "zamek krzyżacki w Malborku",
+    "latitude": 54.039722,
+    "longitude": 19.027778
+  },
+  {
+    "sourceId": "Q7197073",
+    "name": "Zamek Królewski w Piotrkowie Trybunalskim",
+    "description": null,
+    "latitude": 51.4091,
+    "longitude": 19.70076
+  },
+  {
+    "sourceId": "Q723398",
+    "name": "Zamek w Czorsztynie",
+    "description": "zamek na wzgórzu w Czorsztynie, woj. małopolskim",
+    "latitude": 49.434944,
+    "longitude": 20.313167
+  },
+  {
+    "sourceId": "Q7253424",
+    "name": "Zamek Kazimierzowski",
+    "description": null,
+    "latitude": 49.780556,
+    "longitude": 22.765
+  },
+  {
+    "sourceId": "Q738109",
+    "name": "Książ",
+    "description": "kompleks zamkowo-parkowy w Polsce",
+    "latitude": 50.842222,
+    "longitude": 16.291667
+  },
+  {
+    "sourceId": "Q7384934",
+    "name": "Zamek w Rydzynie",
+    "description": "rezydencja w województwie wielkopolskim",
+    "latitude": 51.7874,
+    "longitude": 16.6711
+  },
+  {
+    "sourceId": "Q7416441",
+    "name": "Zamek w Sandomierzu",
+    "description": "zamek w Polsce",
+    "latitude": 50.676111,
+    "longitude": 21.747222
+  },
+  {
+    "sourceId": "Q7510836",
+    "name": "Zamek Sielecki",
+    "description": "zamek w Sosnowcu, Polska",
+    "latitude": 50.2854,
+    "longitude": 19.1456
+  },
+  {
+    "sourceId": "Q756098",
+    "name": "Zamek Królewski w Warszawie",
+    "description": "zamek w Warszawie",
+    "latitude": 52.247778,
+    "longitude": 21.014167
+  },
+  {
+    "sourceId": "Q765569",
+    "name": "Zamek Gryf",
+    "description": "ruiny średniowiecznego zamku we wsi Proszówka",
+    "latitude": 50.992622,
+    "longitude": 15.42135
+  },
+  {
+    "sourceId": "Q773316",
+    "name": "Zamek w Łańcucie",
+    "description": null,
+    "latitude": 50.068455,
+    "longitude": 22.234563
+  },
+  {
+    "sourceId": "Q7851220",
+    "name": "Zamek w Tucznie",
+    "description": null,
+    "latitude": 53.1906,
+    "longitude": 16.1506
+  },
+  {
+    "sourceId": "Q823059",
+    "name": "Zamek w Barcianach",
+    "description": null,
+    "latitude": 54.213792,
+    "longitude": 21.348053
+  },
+  {
+    "sourceId": "Q837875",
+    "name": "Zamek Piastowski w Gliwicach",
+    "description": "zamek w Polsce",
+    "latitude": 50.292806,
+    "longitude": 18.665778
+  },
+  {
+    "sourceId": "Q86668541",
+    "name": "stary zamek w Płotach",
+    "description": "zabytkowy budynek w Płotach",
+    "latitude": 53.80071,
+    "longitude": 15.26604
+  },
+  {
+    "sourceId": "Q86685278",
+    "name": "Zamek Piastów Kozielskich",
+    "description": null,
+    "latitude": 50.334594,
+    "longitude": 18.142171
+  },
+  {
+    "sourceId": "Q86685932",
+    "name": "Zamek w Korfantowie",
+    "description": null,
+    "latitude": 50.48832,
+    "longitude": 17.59285
+  },
+  {
+    "sourceId": "Q8716748",
+    "name": "Zamek Wleń",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.0175,
+    "longitude": 15.6628
+  },
+  {
+    "sourceId": "Q891409",
+    "name": "Zamek w Bolkowie",
+    "description": "ruiny zamkowe",
+    "latitude": 50.921578,
+    "longitude": 16.097819
+  },
+  {
+    "sourceId": "Q9181567",
+    "name": "Budynek grodu starościńskiego w Bieczu",
+    "description": "zabytkowy budynek w Polsce",
+    "latitude": 49.7303,
+    "longitude": 21.2525
+  },
+  {
+    "sourceId": "Q9213359",
+    "name": "Zamek Śląskich Biskupów w Nysie",
+    "description": null,
+    "latitude": 50.473216,
+    "longitude": 17.337988
+  },
+  {
+    "sourceId": "Q9213373",
+    "name": "Dwór Lipnicki w Bielsku-Białej",
+    "description": "zabytkowy zamek w Polsce",
+    "latitude": 49.81962,
+    "longitude": 19.05462
+  },
+  {
+    "sourceId": "Q934155",
+    "name": "Zamek w Krasnymstawie",
+    "description": null,
+    "latitude": 50.9871,
+    "longitude": 23.1751
+  },
+  {
+    "sourceId": "Q9344377",
+    "name": "Stary Zamek w Żywcu",
+    "description": "zabytkowy zamek w Żywcu, małopolska część woj. śląskiego",
+    "latitude": 49.688,
+    "longitude": 19.1999
+  },
+  {
+    "sourceId": "Q9386504",
+    "name": "Zamek (wzgórze)",
+    "description": null,
+    "latitude": 50.1214,
+    "longitude": 19.7089
+  },
+  {
+    "sourceId": "Q9386508",
+    "name": "Zamek Biskupów Kamieńskich w Karlinie",
+    "description": "zabytkowy budynek w Karlinie",
+    "latitude": 54.03071,
+    "longitude": 15.87461
+  },
+  {
+    "sourceId": "Q9386509",
+    "name": "Zamek Bolczów",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.8611,
+    "longitude": 15.9119
+  },
+  {
+    "sourceId": "Q9386513",
+    "name": "Zamek Dybów",
+    "description": null,
+    "latitude": 53.0011,
+    "longitude": 18.6
+  },
+  {
+    "sourceId": "Q9386514",
+    "name": "Zamek Drahim w Starym Drawsku",
+    "description": "ruiny zamku w województwie zachodniopomorskim",
+    "latitude": 53.6009,
+    "longitude": 16.196
+  },
+  {
+    "sourceId": "Q9386519",
+    "name": "Zamek Golesz w Krajowicach",
+    "description": "ruiny zamku w Polsce",
+    "latitude": 49.777897,
+    "longitude": 21.441287
+  },
+  {
+    "sourceId": "Q9386522",
+    "name": "Zamek Kamieniec",
+    "description": "ruiny zamku w Odrzykoniu, Polska",
+    "latitude": 49.7425,
+    "longitude": 21.7862
+  },
+  {
+    "sourceId": "Q9386524",
+    "name": "Zamek Kapitanowo w Ścinawce Średniej",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.525311,
+    "longitude": 16.483782
+  },
+  {
+    "sourceId": "Q9386526",
+    "name": "Zamek Kapituły Warmińskiej w Pieniężnie",
+    "description": null,
+    "latitude": 54.233472,
+    "longitude": 20.123472
+  },
+  {
+    "sourceId": "Q9386527",
+    "name": "Zamek Kapituły Warmińskiej w Olsztynie",
+    "description": "zabytek w Olsztynie",
+    "latitude": 53.77771,
+    "longitude": 20.47439
+  },
+  {
+    "sourceId": "Q9386531",
+    "name": "Zamek Królewski w Kaliszu",
+    "description": "gotycki zamek w Kaliszu",
+    "latitude": 51.7644,
+    "longitude": 18.0919
+  },
+  {
+    "sourceId": "Q9386533",
+    "name": "Zamek Królewski w Radomiu",
+    "description": null,
+    "latitude": 51.4017,
+    "longitude": 21.1426
+  },
+  {
+    "sourceId": "Q9386534",
+    "name": "Zamek Książąt Głogowskich",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.66721,
+    "longitude": 16.09055
+  },
+  {
+    "sourceId": "Q9386536",
+    "name": "Zamek Książąt Pomorskich w Koszalinie",
+    "description": null,
+    "latitude": 54.1892,
+    "longitude": 16.1933
+  },
+  {
+    "sourceId": "Q9386538",
+    "name": "Zamek Książąt Śląskich w Bytomiu",
+    "description": "nieistniejący budynek w Bytomiu",
+    "latitude": 50.347599,
+    "longitude": 18.925161
+  },
+  {
+    "sourceId": "Q9386539",
+    "name": "Zamek Książąt Pomorskich w Szczecinku",
+    "description": null,
+    "latitude": 53.6935,
+    "longitude": 16.692
+  },
+  {
+    "sourceId": "Q9386542",
+    "name": "Zamek Ostrężnik",
+    "description": "ruiny zamku w Polsce",
+    "latitude": 50.675,
+    "longitude": 19.4
+  },
+  {
+    "sourceId": "Q9386543",
+    "name": "Zamek Odrzański",
+    "description": null,
+    "latitude": 53.438156,
+    "longitude": 14.575907
+  },
+  {
+    "sourceId": "Q9386545",
+    "name": "Zamek Piastowski w Legnicy",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.211229,
+    "longitude": 16.162792
+  },
+  {
+    "sourceId": "Q9386546",
+    "name": "Zamek Piastowski w Chojnowie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.2706,
+    "longitude": 15.9294
+  },
+  {
+    "sourceId": "Q9386547",
+    "name": "Zamek Pieniński",
+    "description": "zabytek architektury w Polsce",
+    "latitude": 49.4203,
+    "longitude": 20.4206
+  },
+  {
+    "sourceId": "Q9386548",
+    "name": "Zamek Piastów Śląskich w Brzegu",
+    "description": "Zamek w Brzegu, województwo opolskie",
+    "latitude": 50.86375,
+    "longitude": 17.4669
+  },
+  {
+    "sourceId": "Q9386549",
+    "name": "Zamek Podskale",
+    "description": null,
+    "latitude": 51.0839,
+    "longitude": 15.4608
+  },
+  {
+    "sourceId": "Q9386551",
+    "name": "Zamek Rajsko",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.0339,
+    "longitude": 15.3322
+  },
+  {
+    "sourceId": "Q9386552",
+    "name": "Zamek Quingenburg",
+    "description": null,
+    "latitude": 50.6287,
+    "longitude": 16.5726
+  },
+  {
+    "sourceId": "Q9386555",
+    "name": "Zamek Sobieskich w Oławie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.944527,
+    "longitude": 17.294395
+  },
+  {
+    "sourceId": "Q9386558",
+    "name": "Zamek Stary Książ",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.837825,
+    "longitude": 16.294909
+  },
+  {
+    "sourceId": "Q9386561",
+    "name": "Zamek Szprotawski",
+    "description": null,
+    "latitude": 51.5648,
+    "longitude": 15.5398
+  },
+  {
+    "sourceId": "Q9386562",
+    "name": "Zamek Tropsztyn",
+    "description": null,
+    "latitude": 49.7964,
+    "longitude": 20.645
+  },
+  {
+    "sourceId": "Q9386564",
+    "name": "Zamek Trzewlin",
+    "description": "Ruiny zamku na Panieńskiej Górze",
+    "latitude": 49.926547,
+    "longitude": 20.827118
+  },
+  {
+    "sourceId": "Q9386565",
+    "name": "Zamek Wojnowice",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.197719,
+    "longitude": 16.795316
+  },
+  {
+    "sourceId": "Q9386566",
+    "name": "Zamek Udórz",
+    "description": null,
+    "latitude": 50.4453,
+    "longitude": 19.7689
+  },
+  {
+    "sourceId": "Q9386567",
+    "name": "Ruiny zamku Wołek",
+    "description": "ruiny zamku w Polsce",
+    "latitude": 49.8311,
+    "longitude": 19.2031
+  },
+  {
+    "sourceId": "Q9386568",
+    "name": "Zamek Zgórsko-Podborze",
+    "description": null,
+    "latitude": 50.23925,
+    "longitude": 21.303722
+  },
+  {
+    "sourceId": "Q9386569",
+    "name": "Zamek biskupów krakowskich w Sławkowie",
+    "description": "ruiny zamku w Polsce",
+    "latitude": 50.2966,
+    "longitude": 19.3915
+  },
+  {
+    "sourceId": "Q9386570",
+    "name": "Zamek biskupi w Siewierzu",
+    "description": "zamek w Małopolsce (małopolska część woj. śląskiego)",
+    "latitude": 50.4675,
+    "longitude": 19.2419
+  },
+  {
+    "sourceId": "Q9386571",
+    "name": "Zamek biskupów wrocławskich w Ujeździe",
+    "description": null,
+    "latitude": 50.3911,
+    "longitude": 18.3489
+  },
+  {
+    "sourceId": "Q9386572",
+    "name": "Zamek cesarski we Wrocławiu",
+    "description": null,
+    "latitude": 51.1139,
+    "longitude": 17.034
+  },
+  {
+    "sourceId": "Q9386581",
+    "name": "Zamek krzyżacki w Bobrownikach",
+    "description": null,
+    "latitude": 52.779444,
+    "longitude": 18.947222
+  },
+  {
+    "sourceId": "Q9386582",
+    "name": "Zamek krzyżacki w Ostródzie",
+    "description": null,
+    "latitude": 53.703333,
+    "longitude": 19.961111
+  },
+  {
+    "sourceId": "Q9386584",
+    "name": "Zamek krzyżacki w Pasłęku",
+    "description": null,
+    "latitude": 54.0669,
+    "longitude": 19.6591
+  },
+  {
+    "sourceId": "Q9386585",
+    "name": "Zamek krzyżacki w Przezmarku",
+    "description": null,
+    "latitude": 53.8592,
+    "longitude": 19.4953
+  },
+  {
+    "sourceId": "Q9386586",
+    "name": "Zamek krzyżacki w Toruniu",
+    "description": null,
+    "latitude": 53.00937,
+    "longitude": 18.61094
+  },
+  {
+    "sourceId": "Q9386587",
+    "name": "Zamek krzyżacki w Świeciu",
+    "description": null,
+    "latitude": 53.4048,
+    "longitude": 18.4583
+  },
+  {
+    "sourceId": "Q9386588",
+    "name": "Zamek książąt mazowieckich w Czersku",
+    "description": null,
+    "latitude": 51.958063,
+    "longitude": 21.231837
+  },
+  {
+    "sourceId": "Q9386589",
+    "name": "Zamek książąt mazowieckich w Płocku",
+    "description": null,
+    "latitude": 52.541339,
+    "longitude": 19.688608
+  },
+  {
+    "sourceId": "Q9386591",
+    "name": "Zamek na Ostrowie Tumskim we Wrocławiu",
+    "description": null,
+    "latitude": 51.1155,
+    "longitude": 17.04299
+  },
+  {
+    "sourceId": "Q9386592",
+    "name": "Zamek na wzgórzu Grojec",
+    "description": "ruiny zamku w Polsce",
+    "latitude": 49.659961,
+    "longitude": 19.196082
+  },
+  {
+    "sourceId": "Q9386595",
+    "name": "Zamek Książęcy w Oleśnicy",
+    "description": "zamek w Polsce",
+    "latitude": 51.2089,
+    "longitude": 17.3764
+  },
+  {
+    "sourceId": "Q9386597",
+    "name": "Zamek w Bardzie",
+    "description": null,
+    "latitude": 50.4961,
+    "longitude": 16.7491
+  },
+  {
+    "sourceId": "Q9386598",
+    "name": "Zamek w Bartoszycach",
+    "description": "zamek krzyżacki",
+    "latitude": 54.255,
+    "longitude": 20.810556
+  },
+  {
+    "sourceId": "Q9386599",
+    "name": "Zamek w Barwałdzie",
+    "description": "nieistniejący zamek w Polsce",
+    "latitude": 49.8539,
+    "longitude": 19.6555
+  },
+  {
+    "sourceId": "Q9386601",
+    "name": "Zamek w Bezławkach",
+    "description": null,
+    "latitude": 54.015278,
+    "longitude": 21.266667
+  },
+  {
+    "sourceId": "Q9386602",
+    "name": "Zamek w Bełżycach",
+    "description": null,
+    "latitude": 51.1769,
+    "longitude": 22.2825
+  },
+  {
+    "sourceId": "Q9386604",
+    "name": "Zamek w Bobrku",
+    "description": null,
+    "latitude": 50.0676,
+    "longitude": 19.2569
+  },
+  {
+    "sourceId": "Q9386606",
+    "name": "Zamek w Borysławicach Zamkowych",
+    "description": null,
+    "latitude": 52.2347,
+    "longitude": 18.8036
+  },
+  {
+    "sourceId": "Q9386608",
+    "name": "Zamek w Bratianie",
+    "description": null,
+    "latitude": 53.4642,
+    "longitude": 19.6078
+  },
+  {
+    "sourceId": "Q9386610",
+    "name": "Zamek w Brodnicy",
+    "description": null,
+    "latitude": 53.2578,
+    "longitude": 19.3987
+  },
+  {
+    "sourceId": "Q9386611",
+    "name": "Zamek w Bydgoszczy",
+    "description": null,
+    "latitude": 53.1217,
+    "longitude": 18.0042
+  },
+  {
+    "sourceId": "Q9386612",
+    "name": "Zamek w Chlewiskach",
+    "description": null,
+    "latitude": 51.247,
+    "longitude": 20.7601
+  },
+  {
+    "sourceId": "Q9386613",
+    "name": "Zamek w Bytowie",
+    "description": null,
+    "latitude": 54.168611,
+    "longitude": 17.491667
+  },
+  {
+    "sourceId": "Q9386614",
+    "name": "zamek w Chobieni",
+    "description": "budynek w województwie dolnośląskim",
+    "latitude": 51.5434,
+    "longitude": 16.4469
+  },
+  {
+    "sourceId": "Q9386615",
+    "name": "Zamek w Chocianowcu",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.3903,
+    "longitude": 15.9458
+  },
+  {
+    "sourceId": "Q9386616",
+    "name": "Zamek w Chudowie",
+    "description": "zabytek nieruchomy w województwie śląskim",
+    "latitude": 50.2238,
+    "longitude": 18.7724
+  },
+  {
+    "sourceId": "Q9386617",
+    "name": "Zamek w Cieszynie",
+    "description": "zabytek nieruchomy w województwie śląskim",
+    "latitude": 49.7514,
+    "longitude": 18.6261
+  },
+  {
+    "sourceId": "Q9386620",
+    "name": "Ruiny Zamku Rycerskiego w Czerninie",
+    "description": "Zabytkowy pałac w województwie dolnośląskim, w powiecie górowskim",
+    "latitude": 51.7199,
+    "longitude": 16.6185
+  },
+  {
+    "sourceId": "Q9386621",
+    "name": "Zamek w Czudcu",
+    "description": null,
+    "latitude": 49.9375,
+    "longitude": 21.8206
+  },
+  {
+    "sourceId": "Q9386623",
+    "name": "Zamek w Dobczycach",
+    "description": "zamek w Polsce",
+    "latitude": 49.8769,
+    "longitude": 20.085
+  },
+  {
+    "sourceId": "Q9386624",
+    "name": "Zamek w Dobrej (powiat łobeski)",
+    "description": null,
+    "latitude": 53.5881,
+    "longitude": 15.3099
+  },
+  {
+    "sourceId": "Q9386625",
+    "name": "Zamek w Drawnie",
+    "description": null,
+    "latitude": 53.2198,
+    "longitude": 15.7628
+  },
+  {
+    "sourceId": "Q9386626",
+    "name": "Zamek w Drohiczynie",
+    "description": null,
+    "latitude": 52.3943,
+    "longitude": 22.6584
+  },
+  {
+    "sourceId": "Q9386627",
+    "name": "Zamek w Drzewicy",
+    "description": "ruiny zamku w Polsce",
+    "latitude": 51.4495,
+    "longitude": 20.4784
+  },
+  {
+    "sourceId": "Q9386628",
+    "name": "Zamek w Działdowie",
+    "description": null,
+    "latitude": 53.234569,
+    "longitude": 20.182003
+  },
+  {
+    "sourceId": "Q9386629",
+    "name": "Zamek w Dzierzgoniu",
+    "description": null,
+    "latitude": 53.9242,
+    "longitude": 19.3444
+  },
+  {
+    "sourceId": "Q9386630",
+    "name": "Zamek w Dąbrównie",
+    "description": null,
+    "latitude": 53.4333,
+    "longitude": 20.0369
+  },
+  {
+    "sourceId": "Q9386631",
+    "name": "Zamek w Giżycku",
+    "description": null,
+    "latitude": 54.035278,
+    "longitude": 21.759444
+  },
+  {
+    "sourceId": "Q9386632",
+    "name": "Zamek w Goraju",
+    "description": null,
+    "latitude": 52.8738,
+    "longitude": 16.4976
+  },
+  {
+    "sourceId": "Q9386634",
+    "name": "Zamek w Gorzkowicach",
+    "description": null,
+    "latitude": 51.212553,
+    "longitude": 19.599161
+  },
+  {
+    "sourceId": "Q9386635",
+    "name": "Zamek w Gorzanowie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.350925,
+    "longitude": 16.633236
+  },
+  {
+    "sourceId": "Q9386636",
+    "name": "Zamek w Gosławicach",
+    "description": null,
+    "latitude": 52.291389,
+    "longitude": 18.258333
+  },
+  {
+    "sourceId": "Q9386638",
+    "name": "Zamek w Gołańczy",
+    "description": null,
+    "latitude": 52.943921,
+    "longitude": 17.303044
+  },
+  {
+    "sourceId": "Q9386639",
+    "name": "zamek w Gołuchowie",
+    "description": "budynek w województwie wielkopolskim",
+    "latitude": 51.852639,
+    "longitude": 17.933336
+  },
+  {
+    "sourceId": "Q9386640",
+    "name": "Zamek w Gościszowie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.16091,
+    "longitude": 15.455672
+  },
+  {
+    "sourceId": "Q9386641",
+    "name": "Zamek w Gródku nad Dunajcem",
+    "description": null,
+    "latitude": 49.7486,
+    "longitude": 20.7239
+  },
+  {
+    "sourceId": "Q9386642",
+    "name": "Zamek w Grodźcu",
+    "description": "zabytkowy zamek w Grodźcu (woj. śląskie)",
+    "latitude": 49.8034,
+    "longitude": 18.8638
+  },
+  {
+    "sourceId": "Q9386643",
+    "name": "Zamek w Górze",
+    "description": "zabytek w województwie dolnośląskim, w powiecie górowskim",
+    "latitude": 51.66813,
+    "longitude": 16.53881
+  },
+  {
+    "sourceId": "Q9386644",
+    "name": "Zamek w Głogówku",
+    "description": null,
+    "latitude": 50.3558,
+    "longitude": 17.8612
+  },
+  {
+    "sourceId": "Q9386645",
+    "name": "Zamek w Inowłodzu",
+    "description": null,
+    "latitude": 51.5238,
+    "longitude": 20.2203
+  },
+  {
+    "sourceId": "Q9386646",
+    "name": "Zamek w Janowcu",
+    "description": null,
+    "latitude": 51.3244,
+    "longitude": 21.8922
+  },
+  {
+    "sourceId": "Q9386648",
+    "name": "Zamek w Jaworze",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.049862,
+    "longitude": 16.19079
+  },
+  {
+    "sourceId": "Q9386649",
+    "name": "Zamek w Jezioranach",
+    "description": null,
+    "latitude": 53.9764,
+    "longitude": 20.7431
+  },
+  {
+    "sourceId": "Q9386650",
+    "name": "Zamek w Jelczu-Laskowicach",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.016033,
+    "longitude": 17.308445
+  },
+  {
+    "sourceId": "Q9386653",
+    "name": "Zamek w Kole",
+    "description": "gotycki zamek w Kole, w województwie wielkopolskim",
+    "latitude": 52.197583,
+    "longitude": 18.608611
+  },
+  {
+    "sourceId": "Q9386654",
+    "name": "Zamek w Kazimierzu Dolnym",
+    "description": null,
+    "latitude": 51.3236,
+    "longitude": 21.9489
+  },
+  {
+    "sourceId": "Q9386655",
+    "name": "Zamek w Koninie",
+    "description": null,
+    "latitude": 52.291449,
+    "longitude": 18.258231
+  },
+  {
+    "sourceId": "Q9386656",
+    "name": "Zamek w Korzkwi",
+    "description": null,
+    "latitude": 50.1622,
+    "longitude": 19.8822
+  },
+  {
+    "sourceId": "Q9386659",
+    "name": "Zamek w Kowalewie Pomorskim",
+    "description": null,
+    "latitude": 53.156333,
+    "longitude": 18.898056
+  },
+  {
+    "sourceId": "Q9386660",
+    "name": "Zamek w Kowalu",
+    "description": null,
+    "latitude": 52.5313,
+    "longitude": 19.1497
+  },
+  {
+    "sourceId": "Q9386661",
+    "name": "Zamek w Koziegłowach",
+    "description": "zamek w Małopolsce (małopolska część woj. śląskiego)",
+    "latitude": 50.6035,
+    "longitude": 19.1466
+  },
+  {
+    "sourceId": "Q9386662",
+    "name": "Zamek w Kończycach Małych",
+    "description": "zamek w Polsce",
+    "latitude": 49.8503,
+    "longitude": 18.6334
+  },
+  {
+    "sourceId": "Q9386663",
+    "name": "Zamek w Krośnie Odrzańskim",
+    "description": "zabytkowa budowla w Polsce",
+    "latitude": 52.0478,
+    "longitude": 15.1006
+  },
+  {
+    "sourceId": "Q9386664",
+    "name": "Zamek w Krupem",
+    "description": null,
+    "latitude": 51.0289,
+    "longitude": 23.2206
+  },
+  {
+    "sourceId": "Q9386665",
+    "name": "Zamek w Kruszwicy",
+    "description": null,
+    "latitude": 52.672128,
+    "longitude": 18.325278
+  },
+  {
+    "sourceId": "Q9386666",
+    "name": "Zamek w Kurzętniku",
+    "description": null,
+    "latitude": 53.3958,
+    "longitude": 19.5765
+  },
+  {
+    "sourceId": "Q9386667",
+    "name": "Zamek w Kwidzynie",
+    "description": "Zamek kapituły pomezańskiej w Kwidzynie wzorowany na zamkach krzyżackich.",
+    "latitude": 53.736198,
+    "longitude": 18.921107
+  },
+  {
+    "sourceId": "Q9386669",
+    "name": "Zamek w Kętrzynie",
+    "description": null,
+    "latitude": 54.074172,
+    "longitude": 21.376839
+  },
+  {
+    "sourceId": "Q9386672",
+    "name": "Zamek w Lesku",
+    "description": null,
+    "latitude": 49.4744,
+    "longitude": 22.3289
+  },
+  {
+    "sourceId": "Q9386673",
+    "name": "Zamek w Lubinie (nieistniejący)",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.396301,
+    "longitude": 16.208337
+  },
+  {
+    "sourceId": "Q9386674",
+    "name": "Zamek w Lipie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.968062,
+    "longitude": 16.016739
+  },
+  {
+    "sourceId": "Q9386675",
+    "name": "Zamek w Majkowicach",
+    "description": null,
+    "latitude": 51.165436,
+    "longitude": 19.884676
+  },
+  {
+    "sourceId": "Q9386677",
+    "name": "Zamek w Marczycach",
+    "description": "zabytkowy zamek",
+    "latitude": 50.835306,
+    "longitude": 15.723331
+  },
+  {
+    "sourceId": "Q9386679",
+    "name": "Zamek w Międzygórzu",
+    "description": null,
+    "latitude": 50.7408,
+    "longitude": 21.5492
+  },
+  {
+    "sourceId": "Q9386680",
+    "name": "Zamek w Mielniku",
+    "description": null,
+    "latitude": 52.3306,
+    "longitude": 23.0406
+  },
+  {
+    "sourceId": "Q9386681",
+    "name": "zamek w Międzylesiu",
+    "description": "zamek w woj. dolnośląskim (XIV w.)",
+    "latitude": 50.1479,
+    "longitude": 16.6656
+  },
+  {
+    "sourceId": "Q9386682",
+    "name": "zamek w Międzyrzeczu",
+    "description": "zabytkowy zamek w województwie lubuskim, w powiecie międzyrzeckim",
+    "latitude": 52.4451,
+    "longitude": 15.57225
+  },
+  {
+    "sourceId": "Q9386683",
+    "name": "Zamek w Morawicy",
+    "description": null,
+    "latitude": 50.0784,
+    "longitude": 19.7519
+  },
+  {
+    "sourceId": "Q9386684",
+    "name": "Zamek w Morsku",
+    "description": "ruiny zamku w Zawierciu",
+    "latitude": 50.5506,
+    "longitude": 19.5207
+  },
+  {
+    "sourceId": "Q9386685",
+    "name": "Zamek w Muszynie",
+    "description": "ruiny zamku w Polsce",
+    "latitude": 49.353876,
+    "longitude": 20.890587
+  },
+  {
+    "sourceId": "Q9386686",
+    "name": "Zamek w Moryniu",
+    "description": null,
+    "latitude": 52.8664,
+    "longitude": 14.395
+  },
+  {
+    "sourceId": "Q9386687",
+    "name": "Zamek w Namysłowie",
+    "description": null,
+    "latitude": 51.077806,
+    "longitude": 17.711444
+  },
+  {
+    "sourceId": "Q9386688",
+    "name": "Zamek w Myślenicach",
+    "description": null,
+    "latitude": 49.817508,
+    "longitude": 19.947469
+  },
+  {
+    "sourceId": "Q9386689",
+    "name": "Zamek w Niemodlinie",
+    "description": null,
+    "latitude": 50.641889,
+    "longitude": 17.623139
+  },
+  {
+    "sourceId": "Q9386690",
+    "name": "Zamek w Nowem nad Wisłą",
+    "description": null,
+    "latitude": 53.6463,
+    "longitude": 18.731
+  },
+  {
+    "sourceId": "Q9386692",
+    "name": "Zamek w Nowym Korczynie",
+    "description": null,
+    "latitude": 50.296,
+    "longitude": 20.8111
+  },
+  {
+    "sourceId": "Q9386693",
+    "name": "Zamek w Nowotańcu",
+    "description": null,
+    "latitude": 49.85,
+    "longitude": 22.05
+  },
+  {
+    "sourceId": "Q9386695",
+    "name": "Zamek w Olsztynie (województwo śląskie)",
+    "description": "zabytek nieruchomy w województwie śląskim",
+    "latitude": 50.7497,
+    "longitude": 19.2741
+  },
+  {
+    "sourceId": "Q9386696",
+    "name": "Zamek w Olsztynku",
+    "description": null,
+    "latitude": 53.583611,
+    "longitude": 20.283889
+  },
+  {
+    "sourceId": "Q9386697",
+    "name": "Zamek w Oporowie",
+    "description": "zamek w Polsce, siedziba muzeum",
+    "latitude": 52.2627,
+    "longitude": 19.562
+  },
+  {
+    "sourceId": "Q9386698",
+    "name": "Zamek w Opocznie",
+    "description": "zabytkowy budynek w Polsce",
+    "latitude": 51.37545,
+    "longitude": 20.289453
+  },
+  {
+    "sourceId": "Q9386699",
+    "name": "Zamek w Osiecznej",
+    "description": null,
+    "latitude": 51.9019,
+    "longitude": 16.6738
+  },
+  {
+    "sourceId": "Q9386700",
+    "name": "Zamek w Ossolinie",
+    "description": "nieistniejący zamek w Polsce",
+    "latitude": 50.6758,
+    "longitude": 21.5028
+  },
+  {
+    "sourceId": "Q9386701",
+    "name": "Zamek w Ostrorogu",
+    "description": null,
+    "latitude": 52.6242,
+    "longitude": 16.4511
+  },
+  {
+    "sourceId": "Q9386702",
+    "name": "Zamek w Otyniu",
+    "description": "zabytkowy klasztor w województwie lubuskim, w powiecie nowosolskim",
+    "latitude": 51.8467,
+    "longitude": 15.7125
+  },
+  {
+    "sourceId": "Q9386704",
+    "name": "zamek w Oświęcimiu",
+    "description": "zamek w Polsce",
+    "latitude": 50.03994,
+    "longitude": 19.21934
+  },
+  {
+    "sourceId": "Q9386705",
+    "name": "zamek w Pilicy",
+    "description": "zamek w południowej Polsce",
+    "latitude": 50.467222,
+    "longitude": 19.649167
+  },
+  {
+    "sourceId": "Q9386706",
+    "name": "Zamek w Piszu",
+    "description": null,
+    "latitude": 53.6303,
+    "longitude": 21.81
+  },
+  {
+    "sourceId": "Q9386707",
+    "name": "Zamek w Pińczowie",
+    "description": "nieistniejący zamek w Polsce",
+    "latitude": 50.52385,
+    "longitude": 20.52903
+  },
+  {
+    "sourceId": "Q9386709",
+    "name": "zamek w Prochowicach",
+    "description": "rezydencja w województwie dolnośląskim",
+    "latitude": 51.2756,
+    "longitude": 16.3608
+  },
+  {
+    "sourceId": "Q9386712",
+    "name": "Zamek w Przedczu",
+    "description": "zabytkowy zespół zamkowy w województwie wielkopolskim, w powiecie kolskim",
+    "latitude": 52.33201,
+    "longitude": 18.89961
+  },
+  {
+    "sourceId": "Q9386713",
+    "name": "Zamek w Przystroniu",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.7653,
+    "longitude": 16.8233
+  },
+  {
+    "sourceId": "Q9386715",
+    "name": "Zamek w Prószkowie",
+    "description": null,
+    "latitude": 50.5775,
+    "longitude": 17.8696
+  },
+  {
+    "sourceId": "Q9386716",
+    "name": "Zamek w Pucku",
+    "description": null,
+    "latitude": 54.7217,
+    "longitude": 18.4086
+  },
+  {
+    "sourceId": "Q9386717",
+    "name": "Zamek w Pyzdrach",
+    "description": null,
+    "latitude": 52.1663,
+    "longitude": 17.6904
+  },
+  {
+    "sourceId": "Q9386718",
+    "name": "Zamek w Płakowicach",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.1156,
+    "longitude": 15.6155
+  },
+  {
+    "sourceId": "Q9386719",
+    "name": "Zamek w Raciborzu",
+    "description": "zabytek nieruchomy w województwie śląskim",
+    "latitude": 50.0961,
+    "longitude": 18.2206
+  },
+  {
+    "sourceId": "Q9386720",
+    "name": "Zamek w Rabsztynie",
+    "description": "ruiny zamku w Polsce",
+    "latitude": 50.3008,
+    "longitude": 19.5942
+  },
+  {
+    "sourceId": "Q9386721",
+    "name": "Zamek w Raciążku",
+    "description": null,
+    "latitude": 52.8572,
+    "longitude": 18.8197
+  },
+  {
+    "sourceId": "Q9386722",
+    "name": "Zamek w Radzikach Dużych",
+    "description": "ruiny zamku w województwie kujawsko-pomorskim",
+    "latitude": 53.166,
+    "longitude": 19.2788
+  },
+  {
+    "sourceId": "Q9386723",
+    "name": "Ruina zamku w Radziechowie",
+    "description": null,
+    "latitude": 51.2367,
+    "longitude": 15.8227
+  },
+  {
+    "sourceId": "Q9386724",
+    "name": "Zamek w Radłówce",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.1219,
+    "longitude": 15.5472
+  },
+  {
+    "sourceId": "Q9386725",
+    "name": "Zamek w Rawie Mazowieckiej",
+    "description": null,
+    "latitude": 51.768258,
+    "longitude": 20.251359
+  },
+  {
+    "sourceId": "Q9386726",
+    "name": "Zamek w Reszlu",
+    "description": null,
+    "latitude": 54.048353,
+    "longitude": 21.147825
+  },
+  {
+    "sourceId": "Q9386727",
+    "name": "Zamek w Rokitnicy",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.1275,
+    "longitude": 15.9786
+  },
+  {
+    "sourceId": "Q9386729",
+    "name": "Zamek w Rożnowie",
+    "description": null,
+    "latitude": 49.7728,
+    "longitude": 20.6956
+  },
+  {
+    "sourceId": "Q9386730",
+    "name": "Zamek w Rudzie Śląskiej",
+    "description": null,
+    "latitude": 50.313528,
+    "longitude": 18.844444
+  },
+  {
+    "sourceId": "Q9386732",
+    "name": "Zamek w Rybnicy",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.9119,
+    "longitude": 15.6194
+  },
+  {
+    "sourceId": "Q9386734",
+    "name": "Zamek w Rytrze",
+    "description": null,
+    "latitude": 49.489015,
+    "longitude": 20.686612
+  },
+  {
+    "sourceId": "Q9386736",
+    "name": "Zamek w Skawinie",
+    "description": "nieistniejący zamek w Polsce",
+    "latitude": 49.9744,
+    "longitude": 19.8233
+  },
+  {
+    "sourceId": "Q9386737",
+    "name": "Zamek w Skoczowie",
+    "description": null,
+    "latitude": 49.8021,
+    "longitude": 18.7889
+  },
+  {
+    "sourceId": "Q9386738",
+    "name": "Zamek w Sobowidzu",
+    "description": null,
+    "latitude": 54.1447,
+    "longitude": 18.5953
+  },
+  {
+    "sourceId": "Q9386739",
+    "name": "Zamek w Smoleniu",
+    "description": "ruiny zamku na Jurze Krakowsko-Częstochowskiej",
+    "latitude": 50.4386,
+    "longitude": 19.675
+  },
+  {
+    "sourceId": "Q9386740",
+    "name": "Zamek w Solcu nad Wisłą",
+    "description": null,
+    "latitude": 51.1356,
+    "longitude": 21.7697
+  },
+  {
+    "sourceId": "Q9386741",
+    "name": "Zamek w Starych Tarnowicach",
+    "description": "zabytkowy obiekt w Tarnowskich Górach",
+    "latitude": 50.4403,
+    "longitude": 18.8121
+  },
+  {
+    "sourceId": "Q9386742",
+    "name": "Zamek w Stoszowicach",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.603097,
+    "longitude": 16.75349
+  },
+  {
+    "sourceId": "Q9386743",
+    "name": "Zamek w Stopnicy",
+    "description": null,
+    "latitude": 50.441063,
+    "longitude": 20.933851
+  },
+  {
+    "sourceId": "Q9386744",
+    "name": "Zamek w Szaflarach",
+    "description": "nieistniejący zamek w Polsce",
+    "latitude": 49.438027,
+    "longitude": 20.01684
+  },
+  {
+    "sourceId": "Q9386745",
+    "name": "Zamek w Suchej Beskidzkiej",
+    "description": "zamek w Polsce",
+    "latitude": 49.7461,
+    "longitude": 19.6017
+  },
+  {
+    "sourceId": "Q9386746",
+    "name": "Zamek w Szreńsku",
+    "description": null,
+    "latitude": 53.0121,
+    "longitude": 20.1283
+  },
+  {
+    "sourceId": "Q9386747",
+    "name": "Zamek w Szczytnie",
+    "description": null,
+    "latitude": 53.566667,
+    "longitude": 20.99
+  },
+  {
+    "sourceId": "Q9386748",
+    "name": "Zamek w Szubinie",
+    "description": null,
+    "latitude": 53.005,
+    "longitude": 17.7406
+  },
+  {
+    "sourceId": "Q9386749",
+    "name": "Zamek w Szydłowcu",
+    "description": "zamek w Polsce",
+    "latitude": 51.2265,
+    "longitude": 20.85358
+  },
+  {
+    "sourceId": "Q9386750",
+    "name": "Zamek w Szymbarku",
+    "description": null,
+    "latitude": 53.64521,
+    "longitude": 19.481825
+  },
+  {
+    "sourceId": "Q9386751",
+    "name": "Zamek w Szydłowie",
+    "description": "zamek w Polsce",
+    "latitude": 50.59091,
+    "longitude": 20.99952
+  },
+  {
+    "sourceId": "Q9386754",
+    "name": "Zamek w Tarnowskich Górach",
+    "description": "zabytkowy budynek w Tarnowskich Górach",
+    "latitude": 50.442761,
+    "longitude": 18.854925
+  },
+  {
+    "sourceId": "Q9386755",
+    "name": "Zamek w Uniejowie",
+    "description": null,
+    "latitude": 51.9729,
+    "longitude": 18.7915
+  },
+  {
+    "sourceId": "Q9386757",
+    "name": "Zamek w Warcie Bolesławieckiej",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.2317,
+    "longitude": 15.6425
+  },
+  {
+    "sourceId": "Q9386758",
+    "name": "Zamek w Urazie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.2431,
+    "longitude": 16.8525
+  },
+  {
+    "sourceId": "Q9386761",
+    "name": "Zamek w Wołowie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.3414,
+    "longitude": 16.6283
+  },
+  {
+    "sourceId": "Q9386763",
+    "name": "Zamek w Zabrzeży",
+    "description": "zamek w województwie małopolskim, w powiecie nowosądeckim",
+    "latitude": 49.54493,
+    "longitude": 20.39433
+  },
+  {
+    "sourceId": "Q9386764",
+    "name": "Zamek w Wąsoszu",
+    "description": "zamek w województwie dolnośląskim, w powiecie górowskim",
+    "latitude": 51.561795,
+    "longitude": 16.693746
+  },
+  {
+    "sourceId": "Q9386765",
+    "name": "Zamek w Zatorze",
+    "description": "zamek w Polsce",
+    "latitude": 49.99598,
+    "longitude": 19.43983
+  },
+  {
+    "sourceId": "Q9386767",
+    "name": "Zamek w Zbąszyniu",
+    "description": null,
+    "latitude": 52.2469,
+    "longitude": 15.9168
+  },
+  {
+    "sourceId": "Q9386768",
+    "name": "Zamek w Ząbkowicach Śląskich",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.5867,
+    "longitude": 16.8075
+  },
+  {
+    "sourceId": "Q9386770",
+    "name": "Zamek w Złotorii",
+    "description": null,
+    "latitude": 52.9978,
+    "longitude": 18.6914
+  },
+  {
+    "sourceId": "Q9386771",
+    "name": "Zamek w Złotym Stoku",
+    "description": null,
+    "latitude": 50.442437,
+    "longitude": 16.869639
+  },
+  {
+    "sourceId": "Q9386772",
+    "name": "Zamek w Łańcucie (nieistniejący)",
+    "description": null,
+    "latitude": 50.071667,
+    "longitude": 22.229167
+  },
+  {
+    "sourceId": "Q9386773",
+    "name": "Zamek w Świdwinie",
+    "description": null,
+    "latitude": 53.772593,
+    "longitude": 15.768969
+  },
+  {
+    "sourceId": "Q9386775",
+    "name": "Zamek w Żmigrodzie",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 51.4828,
+    "longitude": 16.9167
+  },
+  {
+    "sourceId": "Q9386777",
+    "name": "Zamek we Wrocławiu (obecny Arsenał)",
+    "description": null,
+    "latitude": 51.113,
+    "longitude": 17.0265
+  },
+  {
+    "sourceId": "Q9386779",
+    "name": "Zamek we Wschowie",
+    "description": "zabytkowy budynek mieszkalny w województwie lubuskim, w powiecie wschowskim",
+    "latitude": 51.80344,
+    "longitude": 16.31942
+  },
+  {
+    "sourceId": "Q9386781",
+    "name": "Zamek Żupny",
+    "description": null,
+    "latitude": 49.9839,
+    "longitude": 20.0597
+  },
+  {
+    "sourceId": "Q951156",
+    "name": "Zamek Grodno",
+    "description": "zabytek nieruchomy w województwie dolnośląskim",
+    "latitude": 50.749722,
+    "longitude": 16.410833
+  },
+  {
+    "sourceId": "Q96185160",
+    "name": "Zamek Krzyżacki w Gdańsku",
+    "description": null,
+    "latitude": 54.353889,
+    "longitude": 18.66
+  },
+  {
+    "sourceId": "Q97372538",
+    "name": "Ruiny Zamku Książąt Mazowieckich w Sochaczewie",
+    "description": null,
+    "latitude": 52.227639,
+    "longitude": 20.235667
+  },
+  {
+    "sourceId": "Q98137704",
+    "name": "Gródek stożkowaty w Starych Tarnowicach",
+    "description": "stanowisko archeologiczne w Tarnowskich Górach",
+    "latitude": 50.440611,
+    "longitude": 18.821667
+  }
+]

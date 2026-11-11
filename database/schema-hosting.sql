@@ -1,0 +1,70 @@
+CREATE TABLE users (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  email VARCHAR(254) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE places (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  owner_id CHAR(36) NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  normalized_name VARCHAR(150) NOT NULL,
+  description TEXT NULL,
+  address VARCHAR(255) NULL,
+  category VARCHAR(64) NOT NULL,
+  latitude DECIMAL(10, 7) NOT NULL,
+  longitude DECIMAL(10, 7) NOT NULL,
+  has_accommodation BOOLEAN NOT NULL DEFAULT FALSE,
+  has_food BOOLEAN NOT NULL DEFAULT FALSE,
+  visibility ENUM('private', 'public') NOT NULL DEFAULT 'private',
+  status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'approved',
+  source_name VARCHAR(64) NULL,
+  source_id VARCHAR(64) NULL,
+  source_url VARCHAR(2048) NULL,
+  source_license VARCHAR(64) NULL,
+  location_precision ENUM('approximate', 'source_reported') NOT NULL DEFAULT 'approximate',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_places_owner FOREIGN KEY (owner_id) REFERENCES users(id),
+  INDEX idx_places_nearby (visibility, status, latitude, longitude),
+  INDEX idx_places_owner (owner_id, created_at),
+  INDEX idx_places_name (normalized_name),
+  UNIQUE INDEX uq_places_source (source_name, source_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE place_images (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  place_id CHAR(36) NOT NULL,
+  added_by CHAR(36) NOT NULL,
+  image_url VARCHAR(2048) NOT NULL,
+  caption VARCHAR(255) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_images_place FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE,
+  CONSTRAINT fk_images_user FOREIGN KEY (added_by) REFERENCES users(id),
+  INDEX idx_images_place (place_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE user_places (
+  user_id CHAR(36) NOT NULL,
+  place_id CHAR(36) NOT NULL,
+  status ENUM('planned', 'visited', 'avoid') NOT NULL DEFAULT 'planned',
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, place_id),
+  CONSTRAINT fk_user_places_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_places_place FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE,
+  INDEX idx_user_places_status (user_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE place_ratings (
+  user_id CHAR(36) NOT NULL,
+  place_id CHAR(36) NOT NULL,
+  score TINYINT UNSIGNED NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, place_id),
+  CONSTRAINT fk_ratings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_ratings_place FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE,
+  INDEX idx_ratings_place (place_id),
+  CHECK (score BETWEEN 1 AND 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

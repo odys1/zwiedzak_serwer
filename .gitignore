@@ -1,0 +1,6 @@
+node_modules/
+dist/
+vendor/
+.env
+npm-debug.log*
+zwiedzak-cpanel.zip
