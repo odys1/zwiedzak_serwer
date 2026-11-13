@@ -5,7 +5,8 @@ final class Api
 {
     public function __construct(
         private readonly PDO $db,
-        private readonly string $jwtSecret
+        private readonly string $jwtSecret,
+        private readonly RegistrationMailer $registrationMailer
     ) {
     }
 
@@ -39,6 +40,12 @@ final class Api
             }
             if ($method === 'POST' && $path === '/api/v1/auth/register') {
                 $this->register($body);
+            }
+            if ($method === 'POST' && $path === '/api/v1/auth/register/verify') {
+                $this->verifyRegistration($body);
+            }
+            if ($method === 'POST' && $path === '/api/v1/auth/register/resend') {
+                $this->resendRegistrationCode($body);
             }
             if ($method === 'POST' && $path === '/api/v1/auth/login') {
                 $this->login($body);
@@ -93,6 +100,9 @@ final class Api
     {
         $email = $body['email'] ?? null;
         $password = $body['password'] ?? null;
+        if (is_string($email)) {
+            $email = strtolower(trim($email));
+        }
         if (
             !is_string($email) ||
             strlen($email) > 254 ||
@@ -104,27 +114,299 @@ final class Api
             $this->invalidRequest(['email/password' => 'Podaj poprawny e-mail i hasło (10–128 znaków).']);
         }
 
-        $userId = $this->uuid();
+        $this->purgeOldPendingRegistrations();
+        $statement = $this->db->prepare('SELECT 1 FROM users WHERE email = ? LIMIT 1');
+        $statement->execute([$email]);
+        if ($statement->fetchColumn() === false) {
+            $this->createRegistrationCode($email, password_hash($password, PASSWORD_DEFAULT));
+        }
+
+        $this->respondRegistrationStarted();
+    }
+
+    private function verifyRegistration(array $body): never
+    {
+        $email = $body['email'] ?? null;
+        $code = $body['code'] ?? null;
+        if (is_string($email)) {
+            $email = strtolower(trim($email));
+        }
+        if (
+            !is_string($email) ||
+            strlen($email) > 254 ||
+            filter_var($email, FILTER_VALIDATE_EMAIL) === false ||
+            !is_string($code) ||
+            preg_match('/^\d{6}$/D', $code) !== 1
+        ) {
+            $this->invalidRequest(['email/code' => 'Podaj poprawny e-mail i 6-cyfrowy kod.']);
+        }
+
+        $this->purgeOldPendingRegistrations();
+        $invalidCode = false;
+        $tooManyAttempts = false;
+        $alreadyRegistered = false;
+        $userId = null;
+        $this->db->beginTransaction();
         try {
             $statement = $this->db->prepare(
-                'INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)'
+                'SELECT password_hash, code_hash, failed_attempts,
+                        (expires_at <= UTC_TIMESTAMP()) AS is_expired
+                 FROM pending_registrations
+                 WHERE email = ?
+                 FOR UPDATE'
             );
-            $statement->execute([
-                $userId,
-                strtolower(trim($email)),
-                password_hash($password, PASSWORD_DEFAULT),
-            ]);
+            $statement->execute([$email]);
+            $registration = $statement->fetch();
+
+            if (!$registration) {
+                $invalidCode = true;
+            } elseif ((int) $registration['is_expired'] === 1) {
+                $delete = $this->db->prepare('DELETE FROM pending_registrations WHERE email = ?');
+                $delete->execute([$email]);
+                $invalidCode = true;
+            } elseif ((int) $registration['failed_attempts'] >= 5) {
+                $tooManyAttempts = true;
+            } elseif (!RegistrationCodes::matches(
+                $email,
+                $code,
+                $registration['code_hash'],
+                $this->jwtSecret
+            )) {
+                $attempts = (int) $registration['failed_attempts'] + 1;
+                $update = $this->db->prepare(
+                    'UPDATE pending_registrations SET failed_attempts = ? WHERE email = ?'
+                );
+                $update->execute([$attempts, $email]);
+                $tooManyAttempts = $attempts >= 5;
+                $invalidCode = !$tooManyAttempts;
+            } else {
+                $existingUser = $this->db->prepare('SELECT id FROM users WHERE email = ? LIMIT 1 FOR UPDATE');
+                $existingUser->execute([$email]);
+                if ($existingUser->fetch()) {
+                    $delete = $this->db->prepare('DELETE FROM pending_registrations WHERE email = ?');
+                    $delete->execute([$email]);
+                    $alreadyRegistered = true;
+                } else {
+                    $userId = $this->uuid();
+                    $insert = $this->db->prepare(
+                        'INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)'
+                    );
+                    $insert->execute([$userId, $email, $registration['password_hash']]);
+                    $delete = $this->db->prepare('DELETE FROM pending_registrations WHERE email = ?');
+                    $delete->execute([$email]);
+                }
+            }
+            $this->db->commit();
         } catch (PDOException $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             if ($error->getCode() === '23000') {
                 throw new ApiException(409, ['error' => 'EMAIL_ALREADY_REGISTERED']);
             }
             throw $error;
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+
+        if ($tooManyAttempts) {
+            throw new ApiException(429, ['error' => 'TOO_MANY_CODE_ATTEMPTS']);
+        }
+        if ($invalidCode) {
+            throw new ApiException(400, ['error' => 'INVALID_OR_EXPIRED_CODE']);
+        }
+        if ($alreadyRegistered) {
+            throw new ApiException(409, ['error' => 'EMAIL_ALREADY_REGISTERED']);
+        }
+        if ($userId === null) {
+            throw new RuntimeException('Verified registration did not create a user.');
         }
 
         $this->respond(201, [
             'accessToken' => Jwt::issue($userId, 'user', $this->jwtSecret),
             'tokenType' => 'Bearer',
             'expiresIn' => 900,
+        ]);
+    }
+
+    private function resendRegistrationCode(array $body): never
+    {
+        $email = $body['email'] ?? null;
+        if (is_string($email)) {
+            $email = strtolower(trim($email));
+        }
+        if (
+            !is_string($email) ||
+            strlen($email) > 254 ||
+            filter_var($email, FILTER_VALIDATE_EMAIL) === false
+        ) {
+            $this->invalidRequest(['email' => 'Podaj poprawny adres e-mail.']);
+        }
+
+        $this->purgeOldPendingRegistrations();
+        $userStatement = $this->db->prepare('SELECT 1 FROM users WHERE email = ? LIMIT 1');
+        $userStatement->execute([$email]);
+        if ($userStatement->fetchColumn() === false) {
+            $this->resendPendingRegistrationCode($email);
+        }
+
+        $this->respondRegistrationStarted();
+    }
+
+    private function createRegistrationCode(string $email, string $passwordHash): void
+    {
+        $code = RegistrationCodes::generate();
+        $codeHash = RegistrationCodes::hash($email, $code, $this->jwtSecret);
+        $this->db->beginTransaction();
+        try {
+            $insert = $this->db->prepare(
+                'INSERT INTO pending_registrations
+                    (email, password_hash, code_hash, expires_at, failed_attempts,
+                     last_sent_at, send_window_started_at, sends_in_window)
+                 VALUES (?, ?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE), 0,
+                         UTC_TIMESTAMP(), UTC_TIMESTAMP(), 1)
+                 ON DUPLICATE KEY UPDATE email = VALUES(email)'
+            );
+            $insert->execute([$email, $passwordHash, $codeHash]);
+            $isNewRegistration = $insert->rowCount() === 1;
+
+            $select = $this->db->prepare(
+                'SELECT code_hash, sends_in_window,
+                        TIMESTAMPDIFF(SECOND, last_sent_at, UTC_TIMESTAMP()) AS seconds_since_sent,
+                        TIMESTAMPDIFF(SECOND, send_window_started_at, UTC_TIMESTAMP()) AS seconds_since_window
+                 FROM pending_registrations
+                 WHERE email = ?
+                 FOR UPDATE'
+            );
+            $select->execute([$email]);
+            $pending = $select->fetch();
+            if (!$pending) {
+                throw new RuntimeException('Pending registration was not created.');
+            }
+
+            if (!$isNewRegistration && !$this->canSendRegistrationCode($pending)) {
+                $this->db->commit();
+                return;
+            }
+            if (!$isNewRegistration) {
+                $this->updatePendingRegistrationCode($email, $passwordHash, $codeHash);
+            }
+            $this->db->commit();
+        } catch (PDOException $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            if ($error->getCode() === '23000') {
+                return;
+            }
+            throw $error;
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+
+        $this->deliverRegistrationCode($email, $code, $codeHash);
+    }
+
+    private function resendPendingRegistrationCode(string $email): void
+    {
+        $code = RegistrationCodes::generate();
+        $codeHash = RegistrationCodes::hash($email, $code, $this->jwtSecret);
+        $this->db->beginTransaction();
+        try {
+            $select = $this->db->prepare(
+                'SELECT password_hash, sends_in_window,
+                        TIMESTAMPDIFF(SECOND, last_sent_at, UTC_TIMESTAMP()) AS seconds_since_sent,
+                        TIMESTAMPDIFF(SECOND, send_window_started_at, UTC_TIMESTAMP()) AS seconds_since_window
+                 FROM pending_registrations
+                 WHERE email = ?
+                 FOR UPDATE'
+            );
+            $select->execute([$email]);
+            $pending = $select->fetch();
+            if (!$pending || !$this->canSendRegistrationCode($pending)) {
+                $this->db->commit();
+                return;
+            }
+            $this->updatePendingRegistrationCode($email, null, $codeHash);
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+
+        $this->deliverRegistrationCode($email, $code, $codeHash);
+    }
+
+    private function updatePendingRegistrationCode(
+        string $email,
+        ?string $passwordHash,
+        string $codeHash
+    ): void {
+        $update = $this->db->prepare(
+            'UPDATE pending_registrations
+             SET password_hash = COALESCE(?, password_hash),
+                 code_hash = ?,
+                 expires_at = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE),
+                 failed_attempts = 0,
+                 sends_in_window = CASE
+                     WHEN TIMESTAMPDIFF(SECOND, send_window_started_at, UTC_TIMESTAMP()) >= 3600 THEN 1
+                     ELSE sends_in_window + 1
+                 END,
+                 send_window_started_at = CASE
+                     WHEN TIMESTAMPDIFF(SECOND, send_window_started_at, UTC_TIMESTAMP()) >= 3600 THEN UTC_TIMESTAMP()
+                     ELSE send_window_started_at
+                 END,
+                 last_sent_at = UTC_TIMESTAMP()
+             WHERE email = ?'
+        );
+        $update->execute([$passwordHash, $codeHash, $email]);
+    }
+
+    private function canSendRegistrationCode(array $pending): bool
+    {
+        return (int) $pending['seconds_since_sent'] >= 60
+            && (
+                (int) $pending['seconds_since_window'] >= 3600
+                || (int) $pending['sends_in_window'] < 5
+            );
+    }
+
+    private function purgeOldPendingRegistrations(): void
+    {
+        $this->db->exec(
+            'DELETE FROM pending_registrations
+             WHERE expires_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY)'
+        );
+    }
+
+    private function deliverRegistrationCode(string $email, string $code, string $codeHash): void
+    {
+        try {
+            $this->registrationMailer->sendVerificationCode($email, $code);
+        } catch (EmailDeliveryException $error) {
+            error_log('Zwiedzak registration email delivery failed: ' . $error->getMessage());
+            $delete = $this->db->prepare(
+                'DELETE FROM pending_registrations WHERE email = ? AND code_hash = ?'
+            );
+            $delete->execute([$email, $codeHash]);
+            throw new ApiException(503, ['error' => 'EMAIL_DELIVERY_FAILED']);
+        }
+    }
+
+    private function respondRegistrationStarted(): never
+    {
+        $this->respond(202, [
+            'status' => 'verification_required',
+            'expiresIn' => 600,
+            'resendAfter' => 60,
         ]);
     }
 

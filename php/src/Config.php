@@ -67,6 +67,15 @@ final class Config
         return [
             'database' => $databaseConfig,
             'jwt_secret' => $jwtSecret,
+            'mail' => [
+                'host' => self::env('MAIL_HOST'),
+                'port' => (int) self::env('MAIL_PORT', '587'),
+                'username' => self::env('MAIL_USERNAME'),
+                'password' => self::env('MAIL_PASSWORD'),
+                'encryption' => strtolower(self::env('MAIL_ENCRYPTION', 'tls')),
+                'from_address' => self::env('MAIL_FROM_ADDRESS'),
+                'from_name' => self::env('MAIL_FROM_NAME', 'Zwiedzak'),
+            ],
         ];
     }
 

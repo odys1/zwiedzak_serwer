@@ -29,6 +29,13 @@ services:
       DB_USER: zwiedzak
       DB_PASSWORD: ${MYSQL_PASSWORD:-local-only-change-me}
       JWT_SECRET: ${JWT_SECRET:?Ustaw JWT_SECRET w pliku .env}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-tls}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Zwiedzak}
     ports:
       - "3000:3000"
     depends_on:

@@ -12,12 +12,15 @@ if (!is_file($appRoot . '/php/src/Config.php')) {
 require_once $appRoot . '/php/src/Config.php';
 require_once $appRoot . '/php/src/Database.php';
 require_once $appRoot . '/php/src/Jwt.php';
+require_once $appRoot . '/vendor/autoload.php';
+require_once $appRoot . '/php/src/RegistrationCodes.php';
+require_once $appRoot . '/php/src/RegistrationMailer.php';
 require_once $appRoot . '/php/src/Api.php';
 
 try {
     $config = Config::load();
     $database = Database::connect($config);
-    (new Api($database, $config['jwt_secret']))->handle();
+    (new Api($database, $config['jwt_secret'], new RegistrationMailer($config['mail'])))->handle();
 } catch (Throwable $error) {
     error_log(sprintf(
         'Zwiedzak API bootstrap error: %s in %s:%d',

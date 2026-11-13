@@ -1,0 +1,8 @@
+.env
+.git
+.gitignore
+.dockerignore
+node_modules
+dist
+vendor
+zwiedzak-cpanel.zip
