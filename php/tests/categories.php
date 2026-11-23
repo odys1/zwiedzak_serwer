@@ -1,0 +1,119 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../src/Config.php';
+require_once __DIR__ . '/../src/Database.php';
+require_once __DIR__ . '/../src/Jwt.php';
+
+function categoryTestRequest(string $method, string $path, ?string $token = null, ?array $body = null): array
+{
+    $headers = ['Content-Type: application/json'];
+    if ($token !== null) {
+        $headers[] = 'Authorization: Bearer ' . $token;
+    }
+    $context = stream_context_create(['http' => [
+        'method' => $method,
+        'header' => implode("\r\n", $headers),
+        'content' => $body === null ? '' : json_encode($body, JSON_THROW_ON_ERROR),
+        'ignore_errors' => true,
+        'timeout' => 30,
+    ]]);
+    $response = file_get_contents('http://127.0.0.1:3000' . $path, false, $context);
+    if ($response === false || !preg_match('/^HTTP\/\S+ (\d{3})/', $http_response_header[0] ?? '', $match)) {
+        throw new RuntimeException('Category API request failed.');
+    }
+    return [(int) $match[1], json_decode($response, true, 64, JSON_THROW_ON_ERROR)];
+}
+
+function expectCategoryStatus(array $result, int $status): array
+{
+    if ($result[0] !== $status) {
+        throw new RuntimeException('Expected HTTP ' . $status . ', got ' . $result[0] . ': ' . json_encode($result[1]));
+    }
+    return $result[1];
+}
+
+$config = Config::load();
+$db = Database::connect($config);
+$unique = bin2hex(random_bytes(16));
+$owner = substr($unique, 0, 8) . '-' . substr($unique, 8, 4) . '-' . substr($unique, 12, 4) . '-'
+    . substr($unique, 16, 4) . '-' . substr($unique, 20, 12);
+$code = 'category_test_' . $unique;
+$legacyCode = 'legacy_test_' . $unique;
+$token = Jwt::issue($owner, 'user', $config['jwt_secret']);
+
+try {
+    $insertUser = $db->prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)');
+    $insertUser->execute([$owner, $owner . '@example.invalid', 'test']);
+    $insertPlace = $db->prepare(
+        'INSERT INTO places (id, owner_id, name, normalized_name, category, latitude, longitude, visibility, status)
+         VALUES (UUID(), ?, ?, ?, ?, 50, 15, ?, ?)'
+    );
+    $insertPlace->execute([$owner, 'Category test', 'category test', $legacyCode, 'private', 'approved']);
+
+    $migration = file_get_contents(__DIR__ . '/../../database/migrations/20261116_add_place_categories.sql');
+    if ($migration === false) {
+        throw new RuntimeException('Category migration not readable.');
+    }
+    foreach (explode(';', $migration) as $statement) {
+        if (trim($statement) !== '') {
+            $db->exec($statement);
+        }
+    }
+    $category = $db->prepare('SELECT name FROM place_categories WHERE code = ?');
+    $category->execute([$legacyCode]);
+    if ($category->fetchColumn() !== $legacyCode) {
+        throw new RuntimeException('Migration did not preserve an existing place category.');
+    }
+    $rename = $db->prepare('UPDATE place_categories SET name = ? WHERE code = ?');
+    $rename->execute(['Własna nazwa', $legacyCode]);
+    foreach (explode(';', $migration) as $statement) {
+        if (trim($statement) !== '') {
+            $db->exec($statement);
+        }
+    }
+    $category->execute([$legacyCode]);
+    if ($category->fetchColumn() !== 'Własna nazwa') {
+        throw new RuntimeException('Repeated migration overwrote a customized category name.');
+    }
+
+    $insertCategory = $db->prepare('INSERT INTO place_categories (code, name) VALUES (?, ?)');
+    $insertCategory->execute([$code, 'Kategoria testowa']);
+    $result = expectCategoryStatus(categoryTestRequest('GET', '/api/v1/categories'), 200);
+    $categories = array_column($result['items'] ?? [], 'name', 'code');
+    if (($categories[$code] ?? null) !== 'Kategoria testowa' ||
+        ($categories[$legacyCode] ?? null) !== 'Własna nazwa' ||
+        ($categories['inne'] ?? null) !== 'Inne') {
+        throw new RuntimeException('Category endpoint did not return the database categories.');
+    }
+    $items = $result['items'];
+    if (($items[count($items) - 1]['code'] ?? null) !== 'inne') {
+        throw new RuntimeException('The other category was not listed last.');
+    }
+
+    $place = [
+        'name' => 'Category test place',
+        'category' => $code,
+        'latitude' => 50,
+        'longitude' => 15,
+        'visibility' => 'public',
+        'confirmDistinct' => true,
+    ];
+    $created = expectCategoryStatus(categoryTestRequest('POST', '/api/v1/places', $token, $place), 201);
+    $details = expectCategoryStatus(categoryTestRequest('GET', '/api/v1/places/' . $created['id'], $token), 200);
+    if (($details['category'] ?? null) !== $code) {
+        throw new RuntimeException('Selected category did not round-trip.');
+    }
+    $place['category'] = 'not_in_category_list';
+    expectCategoryStatus(categoryTestRequest('POST', '/api/v1/places', $token, $place), 201);
+    $place['category'] = '';
+    expectCategoryStatus(categoryTestRequest('POST', '/api/v1/places', $token, $place), 400);
+    echo "Category integration tests passed.\n";
+} finally {
+    $deletePlaces = $db->prepare('DELETE FROM places WHERE owner_id = ?');
+    $deletePlaces->execute([$owner]);
+    $deleteUser = $db->prepare('DELETE FROM users WHERE id = ?');
+    $deleteUser->execute([$owner]);
+    $deleteCategories = $db->prepare('DELETE FROM place_categories WHERE code IN (?, ?)');
+    $deleteCategories->execute([$code, $legacyCode]);
+}

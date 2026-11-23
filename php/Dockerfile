@@ -7,6 +7,7 @@ RUN apt-get update \
 RUN docker-php-ext-install pdo_mysql
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY public/.user.ini /usr/local/etc/php/conf.d/uploads.ini
 
 WORKDIR /app
 COPY composer.json composer.lock ./

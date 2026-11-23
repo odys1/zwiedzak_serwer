@@ -3,6 +3,21 @@ declare(strict_types=1);
 
 final class Api
 {
+    private const LAST_VISITED_SQL = "DATE_FORMAT(
+        (SELECT MAX(v.visited_at) FROM place_visits v WHERE v.user_id = up.user_id AND v.place_id = p.id),
+        '%Y-%m-%dT%H:%i:%s.%fZ'
+    )";
+    private const PERSONAL_FIELDS_SQL = "COALESCE(pp.name, p.name) AS name,
+        CASE WHEN pp.user_id IS NULL THEN p.description ELSE pp.description END AS description,
+        CASE WHEN pp.user_id IS NULL THEN p.address ELSE pp.address END AS address,
+        COALESCE(pp.category, p.category) AS category,
+        COALESCE(pp.latitude, p.latitude) AS latitude, COALESCE(pp.longitude, p.longitude) AS longitude,
+        COALESCE(pp.has_accommodation, p.has_accommodation) AS hasAccommodation,
+        COALESCE(pp.has_food, p.has_food) AS hasFood";
+    private const PERSONAL_IMAGE_SQL = "(SELECT i.image_url FROM place_images i
+        WHERE i.place_id = p.id AND i.added_by = up.user_id
+        ORDER BY i.created_at DESC, i.id DESC LIMIT 1)";
+
     public function __construct(
         private readonly PDO $db,
         private readonly string $jwtSecret,
@@ -25,7 +40,8 @@ final class Api
             ) {
                 $path = substr($path, strlen($scriptDirectory)) ?: '/';
             }
-            $body = $this->readJsonBody();
+            $contentType = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
+            $body = $contentType === 'multipart/form-data' ? $_POST : $this->readJsonBody();
 
             if ($method === 'GET' && $path === '/') {
                 $this->respond(200, [
@@ -50,6 +66,9 @@ final class Api
             if ($method === 'POST' && $path === '/api/v1/auth/login') {
                 $this->login($body);
             }
+            if ($method === 'GET' && $path === '/api/v1/categories') {
+                $this->listCategories();
+            }
             if ($method === 'GET' && $path === '/api/v1/places/search') {
                 $this->searchPlaces();
             }
@@ -65,14 +84,23 @@ final class Api
             if (preg_match('#^/api/v1/places/([^/]+)/me$#', $path, $match) === 1 && $method === 'PUT') {
                 $this->updateUserPlace(rawurldecode($match[1]), $body);
             }
+            if (preg_match('#^/api/v1/places/([^/]+)/visits$#', $path, $match) === 1 && $method === 'GET') {
+                $this->visitHistory(rawurldecode($match[1]));
+            }
             if (preg_match('#^/api/v1/places/([^/]+)/images$#', $path, $match) === 1 && $method === 'POST') {
-                $this->addImage(rawurldecode($match[1]), $body);
+                $this->addImage(rawurldecode($match[1]), $body, $contentType, $scriptDirectory);
+            }
+            if (preg_match('#^/api/v1/images/([0-9a-f-]{36})$#', $path, $match) === 1 && $method === 'GET') {
+                $this->getUploadedImage($match[1]);
             }
             if (preg_match('#^/api/v1/places/([^/]+)/ratings$#', $path, $match) === 1 && $method === 'POST') {
                 $this->ratePlace(rawurldecode($match[1]), $body);
             }
             if (preg_match('#^/api/v1/admin/places/([^/]+)$#', $path, $match) === 1 && $method === 'PATCH') {
                 $this->reviewPlace(rawurldecode($match[1]), $body);
+            }
+            if (preg_match('#^/api/v1/places/([^/]+)$#', $path, $match) === 1 && $method === 'PATCH') {
+                $this->editPlace(rawurldecode($match[1]), $body);
             }
             if (preg_match('#^/api/v1/places/([^/]+)$#', $path, $match) === 1 && $method === 'GET') {
                 $this->placeDetails(rawurldecode($match[1]));
@@ -446,16 +474,16 @@ final class Api
         $claims = $this->optionalAuth();
         $latitude = $this->queryFloat('lat', -90, 90);
         $longitude = $this->queryFloat('lng', -180, 180);
-        $radius = $this->queryInt('radiusMeters', 100, 50_000, 10_000);
+        $radius = $this->queryInt('radiusMeters', 100, 300_000, 10_000);
         $limit = $this->queryInt('limit', 1, 100, 50);
         $latitudeDelta = $radius / 111_320;
         $longitudeDelta = $radius / (111_320 * max(abs(cos(deg2rad($latitude))), 0.01));
 
+        $mine = $this->mineFilter($claims);
         $conditions = [
-            "p.visibility = 'public'",
-            "p.status = 'approved'",
-            'p.latitude BETWEEN ? AND ?',
-            'p.longitude BETWEEN ? AND ?',
+            $mine['visibility'],
+            'COALESCE(pp.latitude, p.latitude) BETWEEN ? AND ?',
+            'COALESCE(pp.longitude, p.longitude) BETWEEN ? AND ?',
         ];
         $parameters = [
             $longitude,
@@ -470,12 +498,15 @@ final class Api
             $longitude - $longitudeDelta,
             $longitude + $longitudeDelta,
         );
+        if ($mine['membership'] !== null) {
+            $conditions[] = $mine['membership'];
+        }
         foreach (['food' => 'has_food', 'accommodation' => 'has_accommodation'] as $filter => $column) {
             if (isset($_GET[$filter])) {
                 if (!in_array($_GET[$filter], ['true', 'false'], true)) {
                     $this->invalidRequest([$filter => 'Dozwolone wartości to true lub false.']);
                 }
-                $conditions[] = 'p.' . $column . ' = ?';
+                $conditions[] = 'COALESCE(pp.' . $column . ', p.' . $column . ') = ?';
                 $parameters[] = $_GET[$filter] === 'true' ? 1 : 0;
             }
         }
@@ -485,20 +516,22 @@ final class Api
             ? 'LEFT JOIN user_places up ON up.place_id = p.id AND 1 = 0'
             : 'LEFT JOIN user_places up ON up.place_id = p.id AND up.user_id = ?';
 
-        $sql = 'SELECT p.id, p.name, p.description, p.address, p.category, p.latitude, p.longitude,
+        $sql = 'SELECT p.id, ' . self::PERSONAL_FIELDS_SQL . ',
                        p.source_name AS sourceName, p.source_url AS sourceUrl,
                        p.source_license AS sourceLicense,
                        p.location_precision AS locationPrecision,
-                       p.has_accommodation AS hasAccommodation, p.has_food AS hasFood,
-                       ROUND(ST_Distance_Sphere(POINT(p.longitude, p.latitude), POINT(?, ?))) AS distanceMeters,
+                       ROUND(ST_Distance_Sphere(POINT(COALESCE(pp.longitude, p.longitude), COALESCE(pp.latitude, p.latitude)), POINT(?, ?))) AS distanceMeters,
                        ANY_VALUE(up.status) AS visitStatus,
+                       ' . self::LAST_VISITED_SQL . ' AS lastVisitedAt,
+                       ' . self::PERSONAL_IMAGE_SQL . ' AS thumbnailUrl,
                        COALESCE(AVG(r.score), 0) AS averageRating,
                        COUNT(r.user_id) AS ratingsCount
                   FROM places p
                   LEFT JOIN place_ratings r ON r.place_id = p.id
                   ' . $userPlacesJoin . '
+                  LEFT JOIN place_personal_data pp ON pp.user_id = up.user_id AND pp.place_id = p.id
                  WHERE ' . implode(' AND ', $conditions) . '
-                 GROUP BY p.id, up.status
+                 GROUP BY p.id, up.status, up.user_id, pp.user_id, pp.place_id
                 HAVING distanceMeters <= ?
                  ORDER BY distanceMeters ASC
                  LIMIT ?';
@@ -514,10 +547,31 @@ final class Api
             $item['averageRating'] = (float) $item['averageRating'];
             $item['ratingsCount'] = (int) $item['ratingsCount'];
             $item['markerColor'] = $this->markerColor($item['visitStatus']);
+            $item['thumbnailUrl'] = $this->imageUrl($item['thumbnailUrl']);
         }
         unset($item);
 
         $this->respond(200, ['items' => $items, 'count' => count($items)]);
+    }
+
+    private function mineFilter(?array $claims): array
+    {
+        $mine = $_GET['mine'] ?? null;
+        if ($mine !== null && !in_array($mine, ['true', 'false'], true)) {
+            $this->invalidRequest(['mine' => 'Dozwolone wartości to true lub false.']);
+        }
+        $public = "(p.visibility = 'public' AND p.status = 'approved')";
+        if ($mine !== 'true') {
+            return ['visibility' => $public, 'membership' => null];
+        }
+        if ($claims === null) {
+            throw new ApiException(401, ['error' => 'UNAUTHORIZED']);
+        }
+        $owner = $this->db->quote($claims['sub']);
+        return [
+            'visibility' => "($public OR p.owner_id = $owner)",
+            'membership' => "(up.user_id IS NOT NULL OR p.owner_id = $owner)",
+        ];
     }
 
     private function searchPlaces(): never
@@ -528,8 +582,8 @@ final class Api
         if ($visited !== null && !in_array($visited, ['true', 'false'], true)) {
             $this->invalidRequest(['visited' => 'Dozwolone wartości to true lub false.']);
         }
-        if ($name === null && $address === null && $visited === null) {
-            $this->invalidRequest(['search' => 'Podaj name, address lub visited.']);
+        if ($name === null && $address === null && $visited === null && ($_GET['mine'] ?? null) !== 'true') {
+            $this->invalidRequest(['search' => 'Podaj name, address, visited lub mine=true.']);
         }
 
         $claims = $this->optionalAuth();
@@ -537,17 +591,18 @@ final class Api
             throw new ApiException(401, ['error' => 'UNAUTHORIZED']);
         }
 
-        $conditions = [
-            "p.visibility = 'public'",
-            "p.status = 'approved'",
-        ];
+        $mine = $this->mineFilter($claims);
+        $conditions = [$mine['visibility']];
+        if ($mine['membership'] !== null) {
+            $conditions[] = $mine['membership'];
+        }
         $parameters = [$claims['sub'] ?? null];
         if ($name !== null) {
-            $conditions[] = "p.name LIKE ? ESCAPE '!'";
+            $conditions[] = "COALESCE(pp.name, p.name) LIKE ? ESCAPE '!'";
             $parameters[] = '%' . $this->escapeLikePattern($name) . '%';
         }
         if ($address !== null) {
-            $conditions[] = "p.address LIKE ? ESCAPE '!'";
+            $conditions[] = "(CASE WHEN pp.user_id IS NULL THEN p.address ELSE pp.address END) LIKE ? ESCAPE '!'";
             $parameters[] = '%' . $this->escapeLikePattern($address) . '%';
         }
         if ($visited === 'true') {
@@ -559,20 +614,22 @@ final class Api
         $limit = $this->queryInt('limit', 1, 100, 50);
         $parameters[] = $limit;
         $statement = $this->db->prepare(
-            'SELECT p.id, p.name, p.description, p.address, p.category, p.latitude, p.longitude,
+            'SELECT p.id, ' . self::PERSONAL_FIELDS_SQL . ',
                     p.source_name AS sourceName, p.source_url AS sourceUrl,
                     p.source_license AS sourceLicense,
                     p.location_precision AS locationPrecision,
-                    p.has_accommodation AS hasAccommodation, p.has_food AS hasFood,
                     up.status AS visitStatus,
+                    ' . self::LAST_VISITED_SQL . ' AS lastVisitedAt,
+                    ' . self::PERSONAL_IMAGE_SQL . ' AS thumbnailUrl,
                     COALESCE(AVG(r.score), 0) AS averageRating,
                     COUNT(r.user_id) AS ratingsCount
                FROM places p
                LEFT JOIN user_places up ON up.place_id = p.id AND up.user_id = ?
+               LEFT JOIN place_personal_data pp ON pp.user_id = up.user_id AND pp.place_id = p.id
                LEFT JOIN place_ratings r ON r.place_id = p.id
               WHERE ' . implode(' AND ', $conditions) . '
-              GROUP BY p.id, up.status
-              ORDER BY p.name ASC
+              GROUP BY p.id, up.status, up.user_id, pp.user_id, pp.place_id
+              ORDER BY name ASC
               LIMIT ?'
         );
         $this->execute($statement, $parameters);
@@ -586,6 +643,7 @@ final class Api
             $item['ratingsCount'] = (int) $item['ratingsCount'];
             $item['isVisited'] = in_array($item['visitStatus'], ['visited', 'avoid'], true);
             $item['markerColor'] = $this->markerColor($item['visitStatus']);
+            $item['thumbnailUrl'] = $this->imageUrl($item['thumbnailUrl']);
         }
         unset($item);
 
@@ -615,25 +673,42 @@ final class Api
         }
 
         $claims = $this->optionalAuth();
-        if (
-            ($place['visibility'] === 'public' && $place['status'] !== 'approved') ||
-            ($place['visibility'] === 'private' && ($claims['sub'] ?? null) !== $place['owner_id'])
-        ) {
+        $isOwner = ($claims['sub'] ?? null) === $place['owner_id'];
+        if (!(($place['visibility'] === 'public' && $place['status'] === 'approved') || $isOwner)) {
             throw new ApiException(404, ['error' => 'PLACE_NOT_FOUND']);
         }
 
         $imagesStatement = $this->db->prepare(
             'SELECT id, image_url AS imageUrl, caption, created_at AS createdAt
-               FROM place_images WHERE place_id = ? ORDER BY created_at'
+               FROM place_images WHERE place_id = ? AND added_by = ? ORDER BY created_at'
         );
-        $imagesStatement->execute([$placeId]);
+        $imagesStatement->execute([$placeId, $claims['sub'] ?? null]);
         $visitStatus = null;
+        $lastVisitedAt = null;
         if ($claims !== null) {
             $visitStatement = $this->db->prepare(
-                'SELECT status FROM user_places WHERE user_id = ? AND place_id = ?'
+                "SELECT up.status,
+                        DATE_FORMAT((SELECT MAX(v.visited_at) FROM place_visits v
+                            WHERE v.user_id = up.user_id AND v.place_id = up.place_id),
+                            '%Y-%m-%dT%H:%i:%s.%fZ') AS lastVisitedAt
+                   FROM user_places up WHERE up.user_id = ? AND up.place_id = ?"
             );
             $visitStatement->execute([$claims['sub'], $placeId]);
-            $visitStatus = $visitStatement->fetchColumn() ?: null;
+            $userPlace = $visitStatement->fetch();
+            if ($userPlace) {
+                $visitStatus = $userPlace['status'];
+                $lastVisitedAt = $userPlace['lastVisitedAt'];
+            }
+            $personalStatement = $this->db->prepare(
+                'SELECT name, description, address, category, latitude, longitude,
+                        has_accommodation AS hasAccommodation, has_food AS hasFood
+                   FROM place_personal_data WHERE user_id = ? AND place_id = ?'
+            );
+            $personalStatement->execute([$claims['sub'], $placeId]);
+            $personal = $personalStatement->fetch();
+            if ($personal) {
+                $place = array_replace($place, $personal);
+            }
         }
         unset($place['owner_id']);
         $place['latitude'] = (float) $place['latitude'];
@@ -643,15 +718,103 @@ final class Api
         $place['averageRating'] = (float) $place['averageRating'];
         $place['ratingsCount'] = (int) $place['ratingsCount'];
         $place['visitStatus'] = $visitStatus;
+        $place['canEdit'] = $claims !== null;
+        $place['lastVisitedAt'] = $lastVisitedAt;
         $place['markerColor'] = $this->markerColor($visitStatus);
         $place['images'] = $imagesStatement->fetchAll();
+        foreach ($place['images'] as &$image) {
+            $image['imageUrl'] = $this->imageUrl($image['imageUrl']);
+        }
+        unset($image);
 
         $this->respond(200, $place);
+    }
+
+    private function listCategories(): never
+    {
+        $statement = $this->db->query(
+            "SELECT code, name FROM place_categories ORDER BY (code = 'inne'), name, code"
+        );
+        $this->respond(200, ['items' => $statement->fetchAll()]);
     }
 
     private function createPlace(array $body): never
     {
         $claims = $this->requireAuth();
+        $data = $this->validatePlaceData($body);
+        $visibility = $body['visibility'] ?? 'public';
+        $confirmDistinct = $body['confirmDistinct'] ?? false;
+        $hasVisitSelection = array_key_exists('visited', $body);
+        $visited = $body['visited'] ?? null;
+        $hasVisitStatus = array_key_exists('visitStatus', $body);
+        $visitStatus = $body['visitStatus'] ?? null;
+
+        if (
+            !is_bool($confirmDistinct) ||
+            ($hasVisitSelection && !is_bool($visited)) ||
+            ($hasVisitStatus && !in_array($visitStatus, ['planned', 'visited', 'avoid'], true)) ||
+            ($hasVisitSelection && $hasVisitStatus &&
+                $visited !== in_array($visitStatus, ['visited', 'avoid'], true)) ||
+            $visibility !== 'public'
+        ) {
+            $this->invalidRequest(['place' => 'Miejsce musi być publiczne; sprawdź format pól.']);
+        }
+
+        if ($visibility === 'public' && !$confirmDistinct) {
+            $this->assertDistinctPublicPlace($data['name'], $data['latitude'], $data['longitude']);
+        }
+
+        $id = $this->uuid();
+        $status = 'approved';
+        $lastVisitedAt = null;
+        $this->db->beginTransaction();
+        try {
+            $statement = $this->db->prepare(
+                'INSERT INTO places
+                    (id, owner_id, name, normalized_name, description, address, category,
+                     latitude, longitude, has_accommodation, has_food, visibility, status)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $statement->execute([
+                $id,
+                $claims['sub'],
+                $data['name'],
+                $this->normalizeName($data['name']),
+                $data['description'],
+                $data['address'],
+                $data['category'],
+                $data['latitude'],
+                $data['longitude'],
+                $data['hasAccommodation'] ? 1 : 0,
+                $data['hasFood'] ? 1 : 0,
+                $visibility,
+                $status,
+            ]);
+            if ($hasVisitSelection || $hasVisitStatus) {
+                $selectedStatus = $hasVisitStatus ? $visitStatus : ($visited ? 'visited' : 'planned');
+                $lastVisitedAt = $this->saveUserPlaceStatus($claims['sub'], $id, $selectedStatus);
+            } else {
+                $this->db->prepare("INSERT INTO user_places (user_id, place_id, status) VALUES (?, ?, 'planned')")
+                    ->execute([$claims['sub'], $id]);
+            }
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+
+        $response = ['id' => $id, 'status' => $status, 'visibility' => $visibility];
+        if ($hasVisitSelection || $hasVisitStatus) {
+            $response['visitStatus'] = $selectedStatus;
+            $response['lastVisitedAt'] = $lastVisitedAt;
+        }
+        $this->respond(201, $response);
+    }
+
+    private function validatePlaceData(array $body): array
+    {
         $name = $body['name'] ?? null;
         $category = $body['category'] ?? null;
         $latitude = $body['latitude'] ?? null;
@@ -660,9 +823,6 @@ final class Api
         $address = $body['address'] ?? null;
         $hasAccommodation = $body['hasAccommodation'] ?? false;
         $hasFood = $body['hasFood'] ?? false;
-        $visibility = $body['visibility'] ?? 'private';
-        $confirmDistinct = $body['confirmDistinct'] ?? false;
-
         if (!is_string($name) || ($name = trim($name)) === '' || $this->characterLength($name) < 2 || $this->characterLength($name) > 150) {
             $this->invalidRequest(['name' => 'Nazwa musi mieć od 2 do 150 znaków.']);
         }
@@ -676,63 +836,123 @@ final class Api
             ($description !== null && (!is_string($description) || $this->characterLength($description) > 10_000)) ||
             ($address !== null && (!is_string($address) || $this->characterLength($address) > 255)) ||
             !is_bool($hasAccommodation) ||
-            !is_bool($hasFood) ||
-            !is_bool($confirmDistinct) ||
-            !in_array($visibility, ['private', 'public'], true)
+            !is_bool($hasFood)
         ) {
             $this->invalidRequest(['place' => 'Niektóre pola mają niepoprawny format.']);
         }
 
-        $latitude = (float) $latitude;
-        $longitude = (float) $longitude;
-        $normalizedName = $this->normalizeName($name);
-        if ($visibility === 'public' && !$confirmDistinct) {
-            $candidates = $this->nearbyCandidates($latitude, $longitude);
-            $sameName = array_values(array_filter(
-                $candidates,
-                fn (array $candidate): bool => $this->normalizeName($candidate['name']) === $normalizedName
-            ));
-            if ($sameName !== []) {
-                throw new ApiException(409, [
-                    'error' => 'POSSIBLE_DUPLICATES',
-                    'message' => 'Sprawdź, czy to miejsce już istnieje.',
-                    'candidates' => $sameName,
-                ]);
-            }
-            if ($candidates !== []) {
-                throw new ApiException(409, [
-                    'error' => 'NEARBY_PLACES_REQUIRE_CONFIRMATION',
-                    'message' => 'W pobliżu są już inne miejsca. Potwierdź, że dodajesz nowe miejsce.',
-                    'candidates' => $candidates,
-                ]);
-            }
+        return [
+            'name' => $name,
+            'category' => $category,
+            'latitude' => (float) $latitude,
+            'longitude' => (float) $longitude,
+            'description' => $description,
+            'address' => $address,
+            'hasAccommodation' => $hasAccommodation,
+            'hasFood' => $hasFood,
+        ];
+    }
+
+    private function editPlace(string $placeId, array $body): never
+    {
+        $claims = $this->requireAuth();
+        $fields = ['name', 'category', 'latitude', 'longitude', 'description', 'address', 'hasAccommodation', 'hasFood'];
+        $allowed = array_merge($fields, ['visibility', 'confirmDistinct', 'visited', 'visitStatus', 'applyToShared']);
+        if ($body === [] || array_diff(array_keys($body), $allowed) !== []) {
+            $this->invalidRequest(['place' => 'Podaj dozwolone pola do edycji.']);
+        }
+        $hasVisitSelection = array_key_exists('visited', $body);
+        $visited = $body['visited'] ?? null;
+        $hasVisitStatus = array_key_exists('visitStatus', $body);
+        $visitStatus = $body['visitStatus'] ?? null;
+        if (($body['visibility'] ?? 'public') !== 'public' ||
+            !is_bool($body['confirmDistinct'] ?? false) ||
+            ($body['applyToShared'] ?? false) !== false ||
+            ($hasVisitSelection && !is_bool($visited)) ||
+            ($hasVisitStatus && !in_array($visitStatus, ['planned', 'visited', 'avoid'], true)) ||
+            ($hasVisitSelection && $hasVisitStatus)) {
+            $this->invalidRequest(['place' => 'Niektóre pola mają niepoprawny format.']);
         }
 
-        $id = $this->uuid();
-        $status = $visibility === 'public' ? 'pending' : 'approved';
-        $statement = $this->db->prepare(
-            'INSERT INTO places
-                (id, owner_id, name, normalized_name, description, address, category,
-                 latitude, longitude, has_accommodation, has_food, visibility, status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        );
-        $statement->execute([
-            $id,
-            $claims['sub'],
-            $name,
-            $normalizedName,
-            $description,
-            $address,
-            $category,
-            $latitude,
-            $longitude,
-            $hasAccommodation ? 1 : 0,
-            $hasFood ? 1 : 0,
-            $visibility,
-            $status,
-        ]);
+        $this->db->beginTransaction();
+        try {
+            $statement = $this->db->prepare(
+                "SELECT p.owner_id, p.visibility, p.status, " . self::PERSONAL_FIELDS_SQL . "
+                   FROM places p
+                   LEFT JOIN place_personal_data pp ON pp.place_id = p.id AND pp.user_id = ?
+                  WHERE p.id = ? FOR UPDATE"
+            );
+            $statement->execute([$claims['sub'], $placeId]);
+            $place = $statement->fetch();
+            if (!$place || ($place['owner_id'] !== $claims['sub'] &&
+                !($place['visibility'] === 'public' && $place['status'] === 'approved'))) {
+                throw new ApiException(404, ['error' => 'PLACE_NOT_FOUND']);
+            }
+            $changes = array_intersect_key($body, array_flip($fields));
+            if ($hasVisitSelection) {
+                $lastVisitedAt = $this->saveUserPlaceStatus($claims['sub'], $placeId, $visited ? 'visited' : 'planned');
+            } elseif ($hasVisitStatus) {
+                $current = $this->db->prepare(
+                    'SELECT status FROM user_places WHERE user_id = ? AND place_id = ? FOR UPDATE'
+                );
+                $current->execute([$claims['sub'], $placeId]);
+                $currentStatus = $current->fetch()['status'] ?? null;
+                $recordVisit = in_array($visitStatus, ['visited', 'avoid'], true) &&
+                    !in_array($currentStatus, ['visited', 'avoid'], true);
+                $lastVisitedAt = $this->saveUserPlaceStatus($claims['sub'], $placeId, $visitStatus, $recordVisit);
+            } else {
+                $this->db->prepare("INSERT INTO user_places (user_id, place_id, status) VALUES (?, ?, 'planned')
+                    ON DUPLICATE KEY UPDATE user_id = user_id")->execute([$claims['sub'], $placeId]);
+                $lastVisitedAt = null;
+            }
+            if ($changes !== []) {
+                $existing = [
+                    'name' => $place['name'],
+                    'category' => $place['category'],
+                    'latitude' => (float) $place['latitude'],
+                    'longitude' => (float) $place['longitude'],
+                    'description' => $place['description'],
+                    'address' => $place['address'],
+                    'hasAccommodation' => (bool) $place['hasAccommodation'],
+                    'hasFood' => (bool) $place['hasFood'],
+                ];
+                $data = $this->validatePlaceData(array_replace($existing, $changes));
+                $this->db->prepare(
+                    'INSERT INTO place_personal_data
+                        (user_id, place_id, name, category, latitude, longitude, description, address, has_accommodation, has_food)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     ON DUPLICATE KEY UPDATE name = VALUES(name), category = VALUES(category),
+                         latitude = VALUES(latitude), longitude = VALUES(longitude),
+                         description = VALUES(description), address = VALUES(address),
+                         has_accommodation = VALUES(has_accommodation), has_food = VALUES(has_food)'
+                )->execute([
+                    $claims['sub'], $placeId, $data['name'], $data['category'],
+                    $data['latitude'], $data['longitude'], $data['description'], $data['address'],
+                    $data['hasAccommodation'] ? 1 : 0, $data['hasFood'] ? 1 : 0,
+                ]);
+            }
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
 
-        $this->respond(201, ['id' => $id, 'status' => $status, 'visibility' => $visibility]);
+        $response = [
+            'id' => $placeId,
+            'status' => $place['status'],
+            'visibility' => $place['visibility'],
+            'copied' => false,
+        ];
+        if ($hasVisitSelection) {
+            $response['visitStatus'] = $visited ? 'visited' : 'planned';
+            $response['lastVisitedAt'] = $lastVisitedAt;
+        } elseif ($hasVisitStatus) {
+            $response['visitStatus'] = $visitStatus;
+            $response['lastVisitedAt'] = $lastVisitedAt;
+        }
+        $this->respond(200, $response);
     }
 
     private function myPlaces(): never
@@ -743,10 +963,13 @@ final class Api
             $this->invalidRequest(['status' => 'Dozwolone wartości to planned, visited lub avoid.']);
         }
 
-        $sql = 'SELECT p.id, p.name, p.address, p.category, p.latitude, p.longitude,
-                       up.status AS visitStatus, up.updated_at AS updatedAt
+        $sql = 'SELECT p.id, ' . self::PERSONAL_FIELDS_SQL . ',
+                       up.status AS visitStatus, up.updated_at AS updatedAt,
+                       ' . self::LAST_VISITED_SQL . ' AS lastVisitedAt,
+                       ' . self::PERSONAL_IMAGE_SQL . ' AS thumbnailUrl
                   FROM user_places up
                   JOIN places p ON p.id = up.place_id
+                  LEFT JOIN place_personal_data pp ON pp.user_id = up.user_id AND pp.place_id = p.id
                  WHERE up.user_id = ?';
         $parameters = [$claims['sub']];
         if ($status !== null) {
@@ -760,7 +983,10 @@ final class Api
         foreach ($items as &$item) {
             $item['latitude'] = (float) $item['latitude'];
             $item['longitude'] = (float) $item['longitude'];
+            $item['hasAccommodation'] = (bool) $item['hasAccommodation'];
+            $item['hasFood'] = (bool) $item['hasFood'];
             $item['markerColor'] = $this->markerColor($item['visitStatus']);
+            $item['thumbnailUrl'] = $this->imageUrl($item['thumbnailUrl']);
         }
         unset($item);
 
@@ -785,36 +1011,176 @@ final class Api
             throw new ApiException(404, ['error' => 'PLACE_NOT_FOUND']);
         }
 
-        $statement = $this->db->prepare(
-            'INSERT INTO user_places (user_id, place_id, status) VALUES (?, ?, ?)
-             ON DUPLICATE KEY UPDATE status = VALUES(status)'
-        );
-        $statement->execute([$claims['sub'], $placeId, $status]);
-        $this->respond(200, ['placeId' => $placeId, 'status' => $status]);
+        $this->db->beginTransaction();
+        try {
+            $lastVisitedAt = $this->saveUserPlaceStatus($claims['sub'], $placeId, $status);
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+        $this->respond(200, ['placeId' => $placeId, 'status' => $status, 'lastVisitedAt' => $lastVisitedAt]);
     }
 
-    private function addImage(string $placeId, array $body): never
+    private function saveUserPlaceStatus(string $userId, string $placeId, string $status, bool $recordVisit = true): ?string
+    {
+        $statement = $this->db->prepare(
+            'INSERT INTO user_places (user_id, place_id, status) VALUES (?, ?, ?)
+             ON DUPLICATE KEY UPDATE
+               updated_at = CASE
+                 WHEN status <> VALUES(status) OR VALUES(status) IN (\'visited\', \'avoid\')
+                 THEN CURRENT_TIMESTAMP ELSE updated_at END,
+               status = VALUES(status)'
+        );
+        $statement->execute([$userId, $placeId, $status]);
+        if ($recordVisit && in_array($status, ['visited', 'avoid'], true)) {
+            $insert = $this->db->prepare(
+                'INSERT INTO place_visits (id, user_id, place_id, visited_at) VALUES (?, ?, ?, UTC_TIMESTAMP(6))'
+            );
+            $insert->execute([$this->uuid(), $userId, $placeId]);
+        }
+        $latest = $this->db->prepare(
+            "SELECT DATE_FORMAT(MAX(visited_at), '%Y-%m-%dT%H:%i:%s.%fZ') AS lastVisitedAt
+               FROM place_visits WHERE user_id = ? AND place_id = ?"
+        );
+        $latest->execute([$userId, $placeId]);
+        return $latest->fetch()['lastVisitedAt'];
+    }
+
+    private function visitHistory(string $placeId): never
     {
         $claims = $this->requireAuth();
-        $imageUrl = $body['imageUrl'] ?? null;
-        $caption = $body['caption'] ?? null;
-        if (
-            !is_string($imageUrl) ||
-            strlen($imageUrl) > 2048 ||
-            filter_var($imageUrl, FILTER_VALIDATE_URL) === false ||
-            strtolower((string) parse_url($imageUrl, PHP_URL_SCHEME)) !== 'https' ||
-            ($caption !== null && (!is_string($caption) || $this->characterLength($caption) > 255))
-        ) {
-            $this->invalidRequest(['image' => 'Podaj poprawny adres HTTPS i podpis zdjęcia (do 255 znaków).']);
+        $this->requirePlaceAccessible($placeId, $claims['sub']);
+        $limit = $this->queryInt('limit', 1, 100, 50);
+        $offset = $this->queryInt('offset', 0, 1_000_000, 0);
+        $statement = $this->db->prepare(
+            "SELECT id, DATE_FORMAT(visited_at, '%Y-%m-%dT%H:%i:%s.%fZ') AS visitedAt
+               FROM place_visits WHERE user_id = ? AND place_id = ?
+              ORDER BY visited_at DESC, id DESC LIMIT ? OFFSET ?"
+        );
+        $this->execute($statement, [$claims['sub'], $placeId, $limit + 1, $offset]);
+        $items = $statement->fetchAll();
+        $hasMore = count($items) > $limit;
+        if ($hasMore) {
+            array_pop($items);
+        }
+        $this->respond(200, ['items' => $items, 'limit' => $limit, 'offset' => $offset, 'hasMore' => $hasMore]);
+    }
+
+    private function addImage(string $placeId, array $body, string $contentType, string $scriptDirectory): never
+    {
+        $claims = $this->requireAuth();
+        $this->requirePlaceAccessible($placeId, $claims['sub']);
+        if ($contentType === 'multipart/form-data') {
+            $this->uploadImage($placeId, $claims['sub'], $body, $scriptDirectory);
         }
 
-        $this->requirePlaceAccessible($placeId, $claims['sub']);
+        $this->invalidRequest(['image' => 'Prześlij zdjęcie jako multipart/form-data w polu image.']);
+    }
+
+    private function uploadImage(string $placeId, string $userId, array $body, string $scriptDirectory): never
+    {
+        $caption = $body['caption'] ?? null;
+        if ($caption !== null && (!is_string($caption) || $this->characterLength($caption) > 255)) {
+            $this->invalidRequest(['caption' => 'Podpis zdjęcia może mieć maksymalnie 255 znaków.']);
+        }
+        $file = $_FILES['image'] ?? null;
+        if ($file === null && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 10 * 1024 * 1024 && $_POST === [] && $_FILES === []) {
+            throw new ApiException(413, ['error' => 'IMAGE_TOO_LARGE']);
+        }
+        if (!is_array($file) || !isset($file['error']) || !is_int($file['error'])) {
+            $this->invalidRequest(['image' => 'Prześlij jeden plik w polu image.']);
+        }
+        if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            throw new ApiException(413, ['error' => 'IMAGE_TOO_LARGE']);
+        }
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            if (in_array($file['error'], [UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_EXTENSION], true)) {
+                throw new RuntimeException('Image upload failed with PHP upload error ' . $file['error']);
+            }
+            $this->invalidRequest(['image' => 'Nie udało się przesłać zdjęcia.']);
+        }
+        $tmpName = $file['tmp_name'] ?? null;
+        $size = $file['size'] ?? null;
+        if (!is_string($tmpName) || !is_uploaded_file($tmpName) || !is_int($size) || $size < 1) {
+            $this->invalidRequest(['image' => 'Prześlij poprawny plik zdjęcia.']);
+        }
+        if ($size > 10 * 1024 * 1024) {
+            throw new ApiException(413, ['error' => 'IMAGE_TOO_LARGE']);
+        }
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($tmpName);
+        $imageInfo = @getimagesize($tmpName);
+        if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true) || $imageInfo === false || $imageInfo['mime'] !== $mime) {
+            $this->invalidRequest(['image' => 'Dozwolone są zdjęcia JPEG, PNG i WebP.']);
+        }
+
         $imageId = $this->uuid();
+        $directory = $this->userImageDirectory($userId);
+        if (!is_dir($directory) && !mkdir($directory, 0770, true) && !is_dir($directory)) {
+            throw new RuntimeException('Could not create image storage directory.');
+        }
+        $path = $directory . DIRECTORY_SEPARATOR . $imageId;
+        if (!move_uploaded_file($tmpName, $path)) {
+            throw new RuntimeException('Could not store uploaded image.');
+        }
+        try {
+            $this->db->beginTransaction();
+            $this->db->prepare("INSERT INTO user_places (user_id, place_id, status) VALUES (?, ?, 'planned')
+                ON DUPLICATE KEY UPDATE user_id = user_id")->execute([$userId, $placeId]);
+            $statement = $this->db->prepare(
+                'INSERT INTO place_images (id, place_id, added_by, image_url, caption) VALUES (?, ?, ?, ?, ?)'
+            );
+            $statement->execute([$imageId, $placeId, $userId, 'local:' . $imageId, $caption]);
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            if (!unlink($path)) {
+                error_log('Could not remove uploaded image after database error: ' . $path);
+            }
+            throw $error;
+        }
+        $this->respond(201, [
+            'id' => $imageId,
+            'imageUrl' => $scriptDirectory . '/api/v1/images/' . $imageId,
+        ]);
+    }
+
+    private function getUploadedImage(string $imageId): never
+    {
+        $claims = $this->requireAuth();
         $statement = $this->db->prepare(
-            'INSERT INTO place_images (id, place_id, added_by, image_url, caption) VALUES (?, ?, ?, ?, ?)'
+            "SELECT i.id
+               FROM place_images i JOIN places p ON p.id = i.place_id
+              WHERE i.id = ? AND i.image_url = ? AND i.added_by = ?
+              LIMIT 1"
         );
-        $statement->execute([$imageId, $placeId, $claims['sub'], $imageUrl, $caption]);
-        $this->respond(201, ['id' => $imageId]);
+        $statement->execute([$imageId, 'local:' . $imageId, $claims['sub']]);
+        if (!$statement->fetch()) {
+            throw new ApiException(404, ['error' => 'IMAGE_NOT_FOUND']);
+        }
+        $path = $this->userImageDirectory($claims['sub']) . DIRECTORY_SEPARATOR . $imageId;
+        if (!is_file($path)) {
+            $path = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . $imageId;
+        }
+        if (!is_file($path) || !is_readable($path)) {
+            throw new RuntimeException('Stored image is missing or unreadable: ' . $imageId);
+        }
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path);
+        if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            throw new RuntimeException('Stored image has an invalid MIME type: ' . $imageId);
+        }
+        header('Content-Type: ' . $mime);
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, no-store');
+        header('Content-Length: ' . filesize($path));
+        if (readfile($path) === false) {
+            error_log('Could not read stored image: ' . $imageId);
+        }
+        exit;
     }
 
     private function ratePlace(string $placeId, array $body): never
@@ -866,7 +1232,31 @@ final class Api
         $this->respond(200, ['id' => $placeId, 'status' => $status]);
     }
 
-    private function nearbyCandidates(float $latitude, float $longitude): array
+    private function assertDistinctPublicPlace(string $name, float $latitude, float $longitude, ?string $excludePlaceId = null): void
+    {
+        $candidates = $this->nearbyCandidates($latitude, $longitude, $excludePlaceId);
+        $normalizedName = $this->normalizeName($name);
+        $sameName = array_values(array_filter(
+            $candidates,
+            fn (array $candidate): bool => $this->normalizeName($candidate['name']) === $normalizedName
+        ));
+        if ($sameName !== []) {
+            throw new ApiException(409, [
+                'error' => 'POSSIBLE_DUPLICATES',
+                'message' => 'Sprawdź, czy to miejsce już istnieje.',
+                'candidates' => $sameName,
+            ]);
+        }
+        if ($candidates !== []) {
+            throw new ApiException(409, [
+                'error' => 'NEARBY_PLACES_REQUIRE_CONFIRMATION',
+                'message' => 'W pobliżu są już inne miejsca. Potwierdź, że dodajesz nowe miejsce.',
+                'candidates' => $candidates,
+            ]);
+        }
+    }
+
+    private function nearbyCandidates(float $latitude, float $longitude, ?string $excludePlaceId = null): array
     {
         $latitudeDelta = 100 / 111_320;
         $longitudeDelta = 100 / (111_320 * max(abs(cos(deg2rad($latitude))), 0.01));
@@ -886,6 +1276,9 @@ final class Api
         ]);
         $candidates = [];
         foreach ($statement->fetchAll() as $place) {
+            if ($place['id'] === $excludePlaceId) {
+                continue;
+            }
             $distance = $this->distanceMeters(
                 $latitude,
                 $longitude,
@@ -1037,6 +1430,23 @@ final class Api
             'avoid' => 'red',
             default => 'gray',
         };
+    }
+
+    private function imageUrl(?string $url): ?string
+    {
+        if ($url !== null && str_starts_with($url, 'local:')) {
+            $directory = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php')), '/');
+            return $directory . '/api/v1/images/' . substr($url, 6);
+        }
+        return $url;
+    }
+
+    private function userImageDirectory(string $userId): string
+    {
+        if (!preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i', $userId)) {
+            throw new RuntimeException('Invalid user identifier for image storage.');
+        }
+        return dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . $userId;
     }
 
     private function distanceMeters(float $lat1, float $lon1, float $lat2, float $lon2): float

@@ -1,13 +1,13 @@
 # Zwiedzak API
 
-REST API aplikacji Android: wspolna publiczna baza miejsc, wpisy prywatne, lista planowanych odwiedzin, zdjecia i oceny. Projekt zawiera teraz wersje PHP przeznaczona do hostingu cPanel. Poprzedni backend Node.js zostaje w repozytorium jako lokalny prototyp.
+REST API aplikacji Android: wspolna publiczna baza miejsc, osobiste dane i wizyty, prywatne zdjecia oraz oceny. Projekt zawiera wersje PHP przeznaczona do hostingu cPanel. Poprzedni backend Node.js zostaje w repozytorium jako lokalny prototyp.
 
 ## PHP na cPanelu
 
 Wymagania:
 
 - PHP 8.1 lub nowsze
-- rozszerzenia `PDO`, `pdo_mysql` i `openssl`
+- rozszerzenia `PDO`, `pdo_mysql`, `openssl` i `fileinfo`
 - MySQL/MariaDB udostepniony przez hosting
 - domena lub subdomena z wlaczonym HTTPS
 - konto pocztowe SMTP do wysylania kodow rejestracyjnych
@@ -106,15 +106,58 @@ Chronione endpointy wymagaja naglowka `Authorization: Bearer <accessToken>`.
 | POST | `/api/v1/auth/register/verify` | publiczny | Potwierdzenie kodu i utworzenie konta |
 | POST | `/api/v1/auth/register/resend` | publiczny | Ponowne wyslanie kodu |
 | POST | `/api/v1/auth/login` | publiczny | Logowanie, JWT wazny 15 minut |
+| GET | `/api/v1/categories` | publiczny | Lista kategorii miejsc |
 | GET | `/api/v1/places/search?name=ci` | publiczny / zalogowany dla filtra wizyt | Wyszukiwanie po fragmencie nazwy lub adresu |
-| GET | `/api/v1/places/nearby?lat=52.23&lng=21.01&radiusMeters=10000` | publiczny | Zatwierdzone miejsca w okolicy |
-| GET | `/api/v1/places/{id}` | publiczny / wlasciciel wpisu prywatnego | Szczegoly i galeria |
-| POST | `/api/v1/places` | zalogowany | Dodanie prywatnego miejsca lub publicznej propozycji |
+| GET | `/api/v1/places/nearby?lat=52.23&lng=21.01&radiusMeters=10000` | publiczny / zalogowany dla `mine=true` | Zatwierdzone miejsca w okolicy; `radiusMeters` 100–300000 (np. 100000, 200000, 300000), `limit` do 100 |
+| GET | `/api/v1/places/{id}` | publiczny / wlasciciel | Szczegoly i galeria |
+| POST | `/api/v1/places` | zalogowany | Dodanie miejsca publicznego |
+| PATCH | `/api/v1/places/{id}` | zalogowany | Edycja osobistych danych i statusu wizyty |
 | GET | `/api/v1/me/places?status=planned` | zalogowany | Osobista lista miejsc |
 | PUT | `/api/v1/places/{id}/me` | zalogowany | Status osobisty: `planned`, `visited` lub `avoid` |
-| POST | `/api/v1/places/{id}/images` | zalogowany | Dodanie adresu zdjecia HTTPS |
+| GET | `/api/v1/places/{id}/visits` | zalogowany | Prywatna historia wlasnych wizyt |
+| POST | `/api/v1/places/{id}/images` | zalogowany | Przeslanie prywatnego zdjecia |
+| GET | `/api/v1/images/{id}` | autor zdjecia | Pobranie przeslanego zdjecia |
 | POST | `/api/v1/places/{id}/ratings` | zalogowany | Ocena 1-5, jedna na uzytkownika |
 | PATCH | `/api/v1/admin/places/{id}` | administrator | Akceptacja albo odrzucenie propozycji |
+
+### Kategorie miejsc
+
+`GET /api/v1/categories` nie wymaga logowania i zwraca kategorie zapisane w tabeli `place_categories`, np.:
+
+```json
+{
+  "items": [
+    { "code": "dwor", "name": "Dwór" },
+    { "code": "zamek", "name": "Zamek" },
+    { "code": "inne", "name": "Inne" }
+  ]
+}
+```
+
+To tylko fragment listy. Android powinien pobierac pelna liste, wyswietlac `name`, a przy tworzeniu miejsca wysylac wybrane `code` w polu `category`, np. `"category": "inne"`. Kolejnosc ustala API, a `inne` jest na koncu. Domyslne kategorie obejmuja zamek, dwor, grod, fortece, stanowisko archeologiczne, miejsce zabytkowe i Inne. Migracja dopisuje rowniez pozostale wartosci kategorii juz istniejace w miejscach; dla nich poczatkowa nazwa jest taka sama jak kod.
+
+Retrofit:
+
+```kotlin
+data class PlaceCategory(val code: String, val name: String)
+data class CategoriesResponse(val items: List<PlaceCategory>)
+
+interface CategoriesApi {
+    @GET("api/v1/categories")
+    suspend fun categories(): Response<CategoriesResponse>
+}
+```
+
+Kategorie mozna dodawac i zmieniac w phpMyAdmin, np.:
+
+```sql
+INSERT INTO place_categories (code, name) VALUES ('muzeum', 'Muzeum');
+UPDATE place_categories SET name = 'Dwór lub pałac' WHERE code = 'dwor';
+```
+
+`code` jest stala wartoscia zapisywana w `places.category`; nie zmieniaj go dla istniejacej kategorii. Zmiana `name` zmienia tylko etykiete. Usuniecie kategorii z listy nie zmienia istniejacych miejsc, dlatego zachowaj `inne` oraz kody nadal potrzebne aplikacji. Dla zgodnosci wstecznej serwer nadal przyjmuje dowolna poprawna wartosc tekstowa `category` o dlugosci 2–64 znakow; nieznane wartosci nie sa automatycznie dopisywane do listy. Starsze miejsca nadal zwracaja swoje oryginalne wartosci.
+
+Na istniejacej bazie przed wdrozeniem nowego API wykonaj w phpMyAdmin `database/migrations/20261116_add_place_categories.sql`. Migracje mozna powtorzyc bez nadpisywania edytowanych nazw. Nowa baza otrzymuje tabele i domyslne kategorie z `database/schema-hosting.sql` lub `database/schema.sql`. Wgraj tez aktualny `php/src/Api.php`.
 
 ### Rejestracja dwuetapowa w aplikacji Android
 
@@ -209,7 +252,205 @@ interface AuthApi {
 
 W istniejacej bazie wykonaj jednorazowo migracje `database/migrations/20261113_add_pending_registrations.sql` przed wdrozeniem nowego API. Nowa baza otrzymuje tabele `pending_registrations` z `database/schema-hosting.sql` albo `database/schema.sql`.
 
-Publiczne propozycje wymagaja zatwierdzenia przez administratora. Przy tworzeniu publicznego miejsca API porownuje znormalizowana nazwe i pobliskie miejsca w promieniu 100 m; zwraca `409 POSSIBLE_DUPLICATES` albo `409 NEARBY_PLACES_REQUIRE_CONFIRMATION`. Klient moze ponowic dodawanie z `confirmDistinct: true`, jesli to odrebne miejsce.
+### Dodawanie miejsca ze zdjeciami w Androidzie
+
+Formularz moze pozwolic wybrac kilka zdjec z galerii lub zrobic je aparatem, ale API zapisuje miejsce i kazde zdjecie osobnym zadaniem:
+
+1. Zalogowany uzytkownik wysyla `POST /api/v1/places` z naglowkiem `Authorization: Bearer <accessToken>` i `Content-Type: application/json`, np.:
+
+   ```json
+   {
+     "name": "Zamek",
+     "category": "zamek",
+     "latitude": 50.06,
+     "longitude": 19.94,
+     "description": "Opis miejsca",
+     "address": "Adres",
+     "hasAccommodation": false,
+     "hasFood": false,
+     "visibility": "public"
+   }
+   ```
+
+   Po `201 Created` odpowiedz ma postac `{"id":"<placeId>","status":"approved","visibility":"public"}`. Miejsce jest od razu widoczne publicznie; `visibility` mozna pominac, ale `private` jest odrzucane. Formularz nie wymaga wstepnego potwierdzenia odrebnosci miejsca. Przy `409 POSSIBLE_DUPLICATES` lub `NEARBY_PLACES_REQUIRE_CONFIRMATION` pokaz kandydatow i nie wysylaj zdjec, dopoki miejsce nie zostanie utworzone; po potwierdzeniu przez uzytkownika mozna ponowic tworzenie z `confirmDistinct: true`. Zmiana danych formularza wymaga ponownego sprawdzenia duplikatow.
+
+2. Po otrzymaniu `placeId` aplikacja wysyla kazde zdjecie osobno do `POST /api/v1/places/{placeId}/images`. Kazde zadanie ma token, pole pliku `image` i opcjonalny `caption`, jak opisano ponizej. Zapisz identyfikator miejsca i wynik kazdej wysylki, aby moc pokazac postep i ponowic tylko zdjecia bez potwierdzonego sukcesu.
+
+Zapis nie jest transakcja: jesli wyslanie zdjecia sie nie powiedzie, miejsce i poprzednie zdjecia pozostaja zapisane. Nie tworz ponownie miejsca tylko dlatego, ze zdjecie sie nie wyslalo. Przy jednoznacznej odpowiedzi bledu mozna ponowic dane zdjecie. Przy zerwaniu polaczenia odpowiedz mogla zaginac po zapisaniu zdjecia: ponowienie moze utworzyc duplikat, poniewaz API nie obsluguje kluczy idempotencji. Autor moze sprawdzic swoja galerie przez `GET /api/v1/places/{placeId}` z tokenem.
+
+Android powinien zachowac dostep do wybranych URI na czas wysylki lub ponowienia (uprawnienie trwale, jesli udostepnia je wybrany mechanizm, albo prywatna kopia w aplikacji). Jesli miejsce utworzono, a wysylka jest niepelna, pokaz ten stan uzytkownikowi.
+
+### Wlasne wizyty i checkbox „Oznacz jako odwiedzone”
+
+Historia jest prywatna dla zalogowanego uzytkownika. Checkboxy wizyty w formularzu nowego miejsca sa domyslnie niezaznaczone. W `POST /api/v1/places` dolacz pole logiczne `visited`:
+
+- `"visited": false` zapisuje miejsce na osobistej liscie jako `planned`, bez tworzenia wizyty.
+- `"visited": true` zapisuje status `visited` i jedna wizyte z aktualna data i czasem serwera.
+- Pominiecie `visited` dodaje miejsce do osobistej listy jako `planned`, bez tworzenia wizyty.
+- Zaznaczenie „Nie wracam” zaznacza tez odwiedziny; wyslij `"visited": true` i `"visitStatus": "avoid"`. Serwer zapisuje jeden wpis wizyty i zwraca `visitStatus` oraz `lastVisitedAt`. Mozna tez wyslac samo `visitStatus` (`planned`, `visited` lub `avoid`); jesli oba pola sa obecne, musza byc zgodne.
+
+Nowy wariant wymaga aktualnego API. Aplikacja sprawdza odpowiedz i ostrzega, jesli serwer nie potwierdzi statusu `avoid` i daty. Miejsce moglo juz zostac utworzone, wiec nie nalezy automatycznie ponawiac jego dodawania.
+
+Przyklad odpowiedzi `201` dla `"visited": true`:
+
+```json
+{
+  "id": "<placeId>",
+  "status": "approved",
+  "visibility": "public",
+  "visitStatus": "visited",
+  "lastVisitedAt": "2026-11-16T14:30:25.123456Z"
+}
+```
+
+`status` dotyczy zatwierdzenia miejsca; `visitStatus` jest osobistym statusem wizyty. Dla `"visited": false` odpowiedz zawiera `"visitStatus": "planned"` i `"lastVisitedAt": null`. W formularzu edycji ustaw checkbox jako zaznaczony dla `visitStatus` rownego `visited` lub `avoid`, a niezaznaczony dla `planned` lub `null`.
+
+Przy zapisie formularza albo nacisnieciu przycisku „Oznacz jako odwiedzone” wyslij:
+
+```http
+PUT /api/v1/places/{placeId}/me
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+
+{"status":"visited"}
+```
+
+Odpowiedz `200` zawiera `placeId`, `status` i `lastVisitedAt`. **Kazdy zapis `visited` dopisuje kolejna wizyte**, nawet gdy checkbox byl juz zaznaczony; `avoid` rowniez zapisuje wizyte. Aby zachowac status `avoid` przy zapisie kolejnej wizyty, wyslij `avoid`. Odznaczenie zapisuje `{"status":"planned"}` i nie usuwa wczesniejszej historii ani daty ostatniej wizyty. Nie wysylaj tego zadania automatycznie przy samym otwarciu formularza.
+
+Poniewaz kazdy zapis `visited`/`avoid` dodaje zdarzenie, to zadanie nie jest idempotentne: automatyczne ponowienie po zerwanym polaczeniu moze dopisac duplikat. Przy nieznanym wyniku sprawdz historie i popros uzytkownika o decyzje przed ponowieniem. Istniejace klienty wysylajace te statusy powinny uwzglednic nowe zachowanie. Sam zapis statusu nie zmienia danych miejsca; do ich edycji sluzy opisany ponizej `PATCH /api/v1/places/{id}`.
+
+`lastVisitedAt` zwracaja tez szczegoly miejsca, wyszukiwanie, lista pobliskich miejsc i `GET /api/v1/me/places`. Daty sa w UTC, w ISO 8601 z `Z` i mikrosekundami; aplikacja moze wyswietlic je w lokalnej strefie. Pole jest `null`, jesli brak zapisanej daty albo zadanie jest anonimowe. Statusy ustawione przed ta zmiana zostaja zachowane, ale nie odtwarzamy z nich nieznanych dat wizyt.
+
+Historia: `GET /api/v1/places/{placeId}/visits?limit=50&offset=0` z tokenem. Zwraca tylko wizyty tego uzytkownika, od najnowszej:
+
+```json
+{
+  "items": [{"id":"<visitId>","visitedAt":"2026-11-16T14:30:25.123456Z"}],
+  "limit": 50,
+  "offset": 0,
+  "hasMore": false
+}
+```
+
+`limit` wynosi 1–100 (domyslnie 50), `offset` jest nieujemny (maksymalnie 1000000). Dla kolejnej strony zwieksz `offset` o `limit`. Brak logowania zwraca `401`, brak dostepu do miejsca `404`. Nowe wizyty dodane podczas stronicowania moga przesunac wyniki.
+
+Na istniejacej bazie wykonaj w phpMyAdmin `database/migrations/20261116_add_place_visits.sql` przed wgraniem nowego `php/src/Api.php`. Migracja nie zmienia istniejacych statusow ani nie uzupelnia historycznych dat. Nowa baza otrzymuje tabele `place_visits` z aktualnego schematu.
+
+### Edycja miejsca w Androidzie
+
+Po wyborze miejsca otwieraja sie szczegoly tylko do odczytu, z galeria i nawigacja. Zalogowany uzytkownik otwiera formularz przyciskiem „Edytuj miejsce”; tam moze tez dodac zdjecie, ocenic miejsce lub zapisac kolejna wizyte. Dwie ostatnie czynnosci wykonuja sie osobno i wymagaja potwierdzenia, ze niezapisane zmiany formularza nie zostana zapisane.
+
+1. Z listy wybierz `placeId`. Pobierz `GET /api/v1/places/{placeId}` z tokenem i wypelnij formularz. Zalogowany uzytkownik widzi swoje dane osobiste, a pozostali wspolne dane miejsca. `canEdit` jest `true` dla zalogowanego uzytkownika.
+2. Do comboboxa dat pobierz `GET /api/v1/places/{placeId}/visits?limit=50&offset=0` z tokenem. Wyswietl `items[].visitedAt` od najnowszej, przeliczajac UTC na lokalna strefe; jesli `hasMore` jest `true`, pobierz kolejne strony. Lista jest tylko do odczytu i zawiera wylacznie wizyty zalogowanego uzytkownika. Przy braku wizyt wyswietl pusta liste.
+3. Checkbox „Oznacz jako odwiedzone” ustaw na podstawie `visitStatus`: `visited` albo `avoid` oznacza zaznaczony; `planned` albo `null` — niezaznaczony. Checkbox „Nie wracam” jest zaznaczony dla `avoid`. Zaznaczenie go zaznacza tez odwiedziny; odznaczenie pozostawia status `visited`, a odznaczenie odwiedzin ustawia `planned`.
+4. Zalogowany uzytkownik zapisuje zmiany `PATCH /api/v1/places/{placeId}`, z naglowkiem `Authorization: Bearer <accessToken>` i `Content-Type: application/json`. Przykladowy pelny formularz:
+
+   ```json
+   {
+     "name": "Zamek po zmianie",
+     "category": "zamek",
+     "description": "Nowy opis",
+     "address": null,
+     "latitude": 50.06,
+     "longitude": 19.94,
+     "hasAccommodation": false,
+     "hasFood": true,
+     "visibility": "public",
+     "visited": true
+   }
+   ```
+
+`PATCH` przyjmuje takze tylko wybrane pola: pominiete pozostaja bez zmian. `description` i `address` mozna wyczyscic przez `null`; pozostale pola danych musza miec poprawne wartosci jak przy dodawaniu. Kategorie pobierz z `GET /api/v1/categories`. `visibility` mozna pominac albo podac `public`; `private` i `applyToShared: true` sa odrzucane. `status` zatwierdzenia, wlasciciel, dane zrodla i istniejace zdjecia nie sa edytowane tym endpointem.
+
+`visited: true` dopisuje jedna nowa wizyte i ustawia osobisty status `visited`; `false` ustawia `planned`, zachowujac historie. Pominiecie `visited` pozostawia status i historie bez zmian. Edycja danych i zapis tej wizyty sa jedna transakcja. Jesli formularz wysyla `visited` w `PATCH`, **nie wysylaj dodatkowo `PUT /me` dla tego samego zapisu** — utworzyloby to druga wizyte. Odpowiedz `200` zawiera `id`, `status`, `visibility`, a jesli przekazano `visited`, takze `visitStatus` i `lastVisitedAt`. Po zapisaniu odswiez szczegoly i historie. Ponowienie `PATCH` z `visited: true` po nieznanej odpowiedzi moze dodac duplikat wizyty.
+
+Zamiast `visited` mozna przekazac `visitStatus` o wartosci `planned`, `visited` albo `avoid`; nie wolno podawac obu pol jednoczesnie. Przejscie z `planned` lub braku statusu do `visited` albo `avoid` dopisuje jedna wizyte. Zmiana miedzy `visited` i `avoid`, ponowne ustawienie tego samego statusu lub zmiana na `planned` nie dopisuje wizyty. Odpowiedz zawiera `visitStatus` i `lastVisitedAt`, a zmiana jest zapisywana w tej samej transakcji co dane miejsca. Aby zapisac kolejna wizyte bez zmiany statusu, uzyj `PUT /me`.
+
+Zmiany zapisywane sa w osobistych danych uzytkownika, bez zmieniania wspolnego miejsca i bez tworzenia kopii. Identyfikator pozostaje ten sam (`copied: false`). Zapis dodaje miejsce do osobistej listy, nie zmieniajac istniejacego statusu. Osobiste nazwa, adres, wspolrzedne i inne pola uwzgledniane sa przy wyszukiwaniu i filtrach. `400` oznacza niepoprawne pola lub niedozwolona opcje, `401` brak lub niepoprawny token, a `404` brak miejsca.
+
+Oceny `POST /ratings` nadal skladaja sie na wspolna, publiczna srednia i liczbe ocen (`averageRating`, `ratingsCount`); nie sa elementem prywatnej edycji `PATCH`.
+
+Minimalny Retrofit (z adapterem JSON) moze przekazac jawnie zbudowany JSON jako `RequestBody`, co pozwala odroznic pominiete pole od `null`:
+
+```kotlin
+data class EditPlaceResponse(
+    val id: String,
+    val status: String,
+    val visibility: String,
+    val visitStatus: String? = null,
+    val lastVisitedAt: String? = null
+)
+
+interface EditPlaceApi {
+    @PATCH("api/v1/places/{placeId}")
+    suspend fun editPlace(
+        @Path("placeId") placeId: String,
+        @Header("Authorization") authorization: String,
+        @Body body: RequestBody
+    ): Response<EditPlaceResponse>
+}
+
+val json = JSONObject().put("name", name).put("visited", checkboxChecked)
+val body = json.toString().toRequestBody("application/json".toMediaType())
+val result = editPlaceApi.editPlace(placeId, "Bearer $accessToken", body)
+```
+
+Wymagane sa importy Retrofit (`PATCH`, `Path`, `Header`, `Body`, `Response`), `okhttp3.RequestBody`, `okhttp3.MediaType.Companion.toMediaType`, `okhttp3.RequestBody.Companion.toRequestBody` oraz `org.json.JSONObject`. Aby wyczyscic pole tekstowe, wpisz w `JSONObject` `JSONObject.NULL`, nie pomijaj klucza. Dodatkowe zdjecia nadal przesyla sie osobnymi zadaniami po zapisaniu formularza; nie sa czescia transakcji edycji.
+
+### Przesylanie zdjec z Androida
+
+`POST /api/v1/places/{id}/images` przyjmuje `multipart/form-data` z naglowkiem `Authorization: Bearer <accessToken>`:
+
+- `image` — jeden plik JPEG, PNG lub WebP, maksymalnie 10 MiB (10 485 760 bajtow); serwer sprawdza jego zawartosc.
+- `caption` — opcjonalny tekst, maksymalnie 255 znakow.
+
+Android moze przekazac `Uri` zdjecia z aparatu lub galerii przez `ContentResolver`; nie trzeba wyznaczac fizycznej sciezki. Przykladowy Retrofit z OkHttp/Okio:
+
+```kotlin
+interface ImageApi {
+    @Multipart
+    @POST("api/v1/places/{placeId}/images")
+    suspend fun uploadImage(
+        @Path("placeId") placeId: String,
+        @Header("Authorization") authorization: String,
+        @Part image: MultipartBody.Part,
+        @Part("caption") caption: RequestBody?
+    ): Response<UploadImageResponse>
+}
+
+data class UploadImageResponse(val id: String, val imageUrl: String)
+
+// uri to wynik aparatu lub wyboru z galerii; nie uruchamiaj kodu sieciowego na watku UI.
+val body = object : RequestBody() {
+    override fun contentType() =
+        (contentResolver.getType(uri) ?: "application/octet-stream").toMediaType()
+
+    override fun writeTo(sink: BufferedSink) {
+        val stream = contentResolver.openInputStream(uri)
+            ?: throw IOException("Nie mozna otworzyc zdjecia")
+        stream.source().use { sink.writeAll(it) }
+    }
+}
+val image = MultipartBody.Part.createFormData("image", "photo", body)
+val caption = "Widok zamku".toRequestBody("text/plain".toMediaType())
+val response = imageApi.uploadImage(placeId, "Bearer $accessToken", image, caption)
+```
+
+Wymagane importy obejmuja `retrofit2.Response`, adnotacje Retrofit, `okhttp3.MultipartBody`, `okhttp3.RequestBody`, `okhttp3.MediaType.Companion.toMediaType`, `okhttp3.RequestBody.Companion.toRequestBody`, `okio.BufferedSink`, `okio.source` i `java.io.IOException`. Biblioteka sama ustawia boundary; nie ustawiaj recznie naglowka `Content-Type` calego zadania.
+
+Odpowiedz `201 Created` zawiera `{"id":"...","imageUrl":"/zwiedzak/api/v1/images/..."}`. `imageUrl` jest sciezka wzgledem domeny (prefiks `/zwiedzak` zalezy od wdrozenia); polacz ja z adresem poczatkowym domeny. Szczegoly miejsca zwracaja tylko zdjecia zalogowanego autora. Do pobrania obrazu takze wymagany jest jego token; inne osoby otrzymuja `404`, a niezalogowani `401`. Wczesniej dodane zewnetrzne adresy HTTPS nadal sa udostepniane przez zewnetrzne serwery: API nie moze zapewnic ich prywatnosci.
+
+Listy `nearby`, `search` i `me/places` zwracaja `thumbnailUrl` ostatniego zdjecia uzytkownika albo `null`. Jest to adres oryginalnego zdjecia, nie osobny pomniejszony plik: aplikacja musi pobrac go z tokenem i wyswietlic jako miniaturke, najlepiej z lokalnym cache i pomniejszaniem obrazu. `markerColor` ma wartosc `green`, `gray` lub `red` odpowiednio dla `visited`, `planned`/braku statusu lub `avoid`.
+
+Bledy: `400 INVALID_REQUEST` — brak pliku, nieobslugiwany format lub niepoprawny podpis; `413 IMAGE_TOO_LARGE` — przekroczony limit; `401` — brak lub niepoprawny token; `404 PLACE_NOT_FOUND` — brak dostepu do miejsca; `500` — blad zapisu lub konfiguracji serwera. Przy bardzo duzym zadaniu serwer WWW moze odrzucic je wczesniej wlasna odpowiedzia `413`. Klient powinien obsluzyc takze bledy sieciowe. Nowe zewnetrzne adresy HTTPS nie sa przyjmowane.
+
+Zdjecia sa zapisywane bez kompresji i bez usuwania metadanych (moga zawierac np. lokalizacje EXIF). Nowe pliki znajduja sie w `storage/images/<id_uzytkownika>/<id_zdjecia>`, poza `public_html`; PHP musi miec prawo tworzyc katalogi i zapisywac pliki. Starsze pliki w `storage/images/<id_zdjecia>` pozostaja odczytywalne, bez ich przenoszenia. Katalogu `storage/` nie nalezy nadpisywac ani usuwac podczas aktualizacji. Kopiuj go regularnie razem z baza. Dla Dockera dane zdjec sa w trwalym wolumenie `image_data`.
+
+Na cPanelu wgraj nowy `php/src/Api.php` oraz ukryty `public/.user.ini` do `public_html/zwiedzak/.user.ini`. Ustaw w konfiguracji PHP `upload_max_filesize=10M`, `post_max_size=12M` i `display_errors=Off` (np. przez MultiPHP INI Editor); `.user.ini` dziala tylko, jesli hosting go obsluguje, a zmiany moga wymagac czasu. Bledy PHP sprawdzaj w logach serwera. Zweryfikuj tez limity serwera WWW i dostepne miejsce.
+
+**Wdrozenie zmiany modelu:** wykonaj kopie bazy i `storage/`. Podczas wdrozenia wylacz dostep do API: stara wersja moze ujawnic zdjecia po opublikowaniu miejsc. Zastosuj zalegle migracje kategorii i wizyt oraz `database/migrations/20261123_personal_place_data.sql`, wgraj API, a nastepnie wlacz dostep. Migracja publikuje wszystkie istniejace miejsca, takze prywatne, oczekujace, odrzucone i dawne kopie; nie scala duplikatow. Przejrzyj te dane przed migracja. Aktualna wersja API chroni lokalne zdjecia, ale nie moze cofnac wczesniejszego dostepu do zewnetrznych adresow ani zdjec juz pobranych przez inne osoby.
+
+Przy tworzeniu publicznego miejsca API porownuje znormalizowana nazwe i pobliskie miejsca w promieniu 100 m; zwraca `409 POSSIBLE_DUPLICATES` albo `409 NEARBY_PLACES_REQUIRE_CONFIRMATION`. Klient moze ponowic dodawanie z `confirmDistinct: true`, jesli to odrebne miejsce.
 
 Wyszukiwanie obsluguje parametry `name` i `address` (fragment tekstu, bez rozrozniania wielkosci liter), `visited=true|false` oraz `limit` (1–100, domyslnie 50). Mozna laczyc filtry. `visited=true` obejmuje statusy `visited` i `avoid`; `visited=false` obejmuje miejsca bez statusu wizyty i `planned`. Filtr wizyty wymaga tokenu Bearer, bo status jest prywatny dla danego uzytkownika. Przyklady dla instalacji w `/zwiedzak`:
 
@@ -217,6 +458,10 @@ Wyszukiwanie obsluguje parametry `name` i `address` (fragment tekstu, bez rozroz
 GET https://miejsca.webd.pro/zwiedzak/api/v1/places/search?name=ci
 GET https://miejsca.webd.pro/zwiedzak/api/v1/places/search?address=Warszawa
 GET https://miejsca.webd.pro/zwiedzak/api/v1/places/search?name=zamek&visited=false
+
+# Przycisk "Tylko moje" w Androidzie (wymaga tokenu), działa też w /places/nearby i /places/search:
+GET https://miejsca.webd.pro/zwiedzak/api/v1/places/nearby?lat=52.23&lng=21.01&mine=true
+GET https://miejsca.webd.pro/zwiedzak/api/v1/places/search?mine=true&visited=false
 ```
 
 W zapytaniu z `visited` dodaj naglowek `Authorization: Bearer TWOJ_TOKEN`. Wyszukiwanie adresu zwraca tylko obiekty, ktore maja zapisany adres.
@@ -266,7 +511,7 @@ UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
 
 ## Zdjecia i lokalizacja
 
-Zdjecia w MVP sa przechowywane poza MySQL, a baza zapisuje ich adresy HTTPS. Aplikacja Android pobiera lokalizacje po uzyskaniu zgody systemowej i przesyla wspolrzedne do endpointu `nearby`; API nie przechowuje historii polozenia telefonu.
+Zdjecia sa przechowywane poza MySQL, a baza zapisuje ich identyfikatory i starsze adresy zewnetrzne. Aplikacja Android pobiera lokalizacje po uzyskaniu zgody systemowej i przesyla wspolrzedne do endpointu `nearby`; API nie przechowuje historii polozenia telefonu.
 
 ## Poprzednia wersja Node.js
 

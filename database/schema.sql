@@ -25,6 +25,20 @@ CREATE TABLE pending_registrations (
   INDEX idx_pending_registrations_expiry (expires_at)
 );
 
+CREATE TABLE place_categories (
+  code VARCHAR(64) NOT NULL PRIMARY KEY,
+  name VARCHAR(150) NOT NULL
+);
+
+INSERT INTO place_categories (code, name) VALUES
+  ('zamek', 'Zamek'),
+  ('dwor', 'Dwór'),
+  ('grod', 'Gród'),
+  ('forteca', 'Forteca'),
+  ('stanowisko_archeologiczne', 'Stanowisko archeologiczne'),
+  ('zabytkowe_miejsce', 'Miejsce zabytkowe'),
+  ('inne', 'Inne');
+
 CREATE TABLE places (
   id CHAR(36) NOT NULL PRIMARY KEY,
   owner_id CHAR(36) NOT NULL,
@@ -74,6 +88,32 @@ CREATE TABLE user_places (
   CONSTRAINT fk_user_places_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_user_places_place FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE,
   INDEX idx_user_places_status (user_id, status)
+);
+
+CREATE TABLE place_personal_data (
+  user_id CHAR(36) NOT NULL,
+  place_id CHAR(36) NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  description TEXT NULL,
+  address VARCHAR(255) NULL,
+  category VARCHAR(64) NOT NULL,
+  latitude DECIMAL(10, 7) NOT NULL,
+  longitude DECIMAL(10, 7) NOT NULL,
+  has_accommodation BOOLEAN NOT NULL,
+  has_food BOOLEAN NOT NULL,
+  PRIMARY KEY (user_id, place_id),
+  CONSTRAINT fk_personal_user_place FOREIGN KEY (user_id, place_id)
+    REFERENCES user_places(user_id, place_id) ON DELETE CASCADE
+);
+
+CREATE TABLE place_visits (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  user_id CHAR(36) NOT NULL,
+  place_id CHAR(36) NOT NULL,
+  visited_at DATETIME(6) NOT NULL,
+  CONSTRAINT fk_visits_user_place FOREIGN KEY (user_id, place_id)
+    REFERENCES user_places(user_id, place_id) ON DELETE CASCADE,
+  INDEX idx_visits_history (user_id, place_id, visited_at, id)
 );
 
 CREATE TABLE place_ratings (
