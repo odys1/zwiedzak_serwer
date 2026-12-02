@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/Config.php';
 require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/Jwt.php';
+require_once __DIR__ . '/group-fixtures.php';
 
 function mineUuid(): string
 {
@@ -17,6 +18,9 @@ function mineRequest(string $method, string $path, ?string $token = null, ?array
     $headers = ['Content-Type: application/json'];
     if ($token !== null) {
         $headers[] = 'Authorization: Bearer ' . $token;
+        if (isset($GLOBALS['testGroups'][$token])) {
+            $headers[] = 'X-Group-Id: ' . $GLOBALS['testGroups'][$token];
+        }
     }
     $context = stream_context_create(['http' => [
         'method' => $method,
@@ -45,12 +49,15 @@ $ownPlace = mineUuid();
 $libraryPlace = mineUuid();
 $foreignPlace = mineUuid();
 $token = Jwt::issue($me, 'user', $config['jwt_secret']);
+$group = null;
 
 try {
     $user = $db->prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)');
     foreach ([$me, $other] as $id) {
         $user->execute([$id, $id . '@example.invalid', 'test']);
     }
+    $group = createTestGroup($db, $me);
+    $GLOBALS['testGroups'][$token] = $group;
     $place = $db->prepare(
         "INSERT INTO places (id, owner_id, name, normalized_name, category, latitude, longitude, visibility, status)
          VALUES (?, ?, ?, ?, 'inne', 10.5, 20.5, ?, ?)"
@@ -58,6 +65,7 @@ try {
     $place->execute([$ownPlace, $me, 'Mine own', 'mine own', 'public', 'approved']);
     $place->execute([$libraryPlace, $other, 'Mine library', 'mine library', 'public', 'approved']);
     $place->execute([$foreignPlace, $other, 'Mine foreign', 'mine foreign', 'public', 'approved']);
+    $db->prepare('INSERT INTO group_places (group_id, place_id) VALUES (?, ?)')->execute([$group, $ownPlace]);
 
     $query = '/api/v1/places/nearby?lat=10.5&lng=20.5&radiusMeters=1000';
     $ids = static fn(array $result): array => array_column($result[1]['items'] ?? [], 'id');
@@ -92,6 +100,7 @@ try {
 
     echo "Mine filter tests passed.\n";
 } finally {
+    deleteTestGroup($db, $group);
     $db->prepare('DELETE FROM places WHERE id IN (?, ?, ?)')->execute([$ownPlace, $libraryPlace, $foreignPlace]);
     $db->prepare('DELETE FROM users WHERE id IN (?, ?)')->execute([$me, $other]);
 }

@@ -7,15 +7,13 @@ final class Api
         (SELECT MAX(v.visited_at) FROM place_visits v WHERE v.user_id = up.user_id AND v.place_id = p.id),
         '%Y-%m-%dT%H:%i:%s.%fZ'
     )";
-    private const PERSONAL_FIELDS_SQL = "COALESCE(pp.name, p.name) AS name,
-        CASE WHEN pp.user_id IS NULL THEN p.description ELSE pp.description END AS description,
-        CASE WHEN pp.user_id IS NULL THEN p.address ELSE pp.address END AS address,
-        COALESCE(pp.category, p.category) AS category,
-        COALESCE(pp.latitude, p.latitude) AS latitude, COALESCE(pp.longitude, p.longitude) AS longitude,
-        COALESCE(pp.has_accommodation, p.has_accommodation) AS hasAccommodation,
-        COALESCE(pp.has_food, p.has_food) AS hasFood";
+    private const PERSONAL_FIELDS_SQL = "p.name,
+        CASE WHEN gp.has_description = 1 THEN gp.description ELSE p.description END AS description,
+        p.address, p.category, p.latitude, p.longitude,
+        p.has_accommodation AS hasAccommodation, p.has_food AS hasFood";
     private const PERSONAL_IMAGE_SQL = "(SELECT i.image_url FROM place_images i
-        WHERE i.place_id = p.id AND i.added_by = up.user_id
+        JOIN group_images gi ON gi.image_id = i.id
+        WHERE i.place_id = p.id AND gi.group_id = gp.group_id
         ORDER BY i.created_at DESC, i.id DESC LIMIT 1)";
 
     public function __construct(
@@ -65,6 +63,30 @@ final class Api
             }
             if ($method === 'POST' && $path === '/api/v1/auth/login') {
                 $this->login($body);
+            }
+            if ($method === 'GET' && $path === '/api/v1/groups') {
+                $this->listGroups();
+            }
+            if ($method === 'POST' && $path === '/api/v1/groups') {
+                $this->createGroup($body);
+            }
+            if (preg_match('#^/api/v1/groups/([^/]+)/members$#', $path, $match) === 1 && $method === 'GET') {
+                $this->groupMembers($match[1]);
+            }
+            if (preg_match('#^/api/v1/groups/([^/]+)/members/([^/]+)$#', $path, $match) === 1 && $method === 'DELETE') {
+                $this->removeGroupMember($match[1], $match[2]);
+            }
+            if (preg_match('#^/api/v1/groups/([^/]+)/invitations$#', $path, $match) === 1 && $method === 'POST') {
+                $this->createGroupInvitation($match[1]);
+            }
+            if ($method === 'POST' && $path === '/api/v1/group-invitations/preview') {
+                $this->inspectGroupInvitation($body);
+            }
+            if ($method === 'POST' && $path === '/api/v1/group-invitations/accept') {
+                $this->acceptGroupInvitation($body);
+            }
+            if (preg_match('#^/api/v1/groups/([^/]+)/members/([^/]+)/message$#', $path, $match) === 1 && $method === 'POST') {
+                $this->sendGroupMessage($match[1], $match[2], $body);
             }
             if ($method === 'GET' && $path === '/api/v1/categories') {
                 $this->listCategories();
@@ -122,6 +144,244 @@ final class Api
             ));
             $this->respond(500, ['error' => 'INTERNAL_SERVER_ERROR']);
         }
+    }
+
+    private function listGroups(): never
+    {
+        $user = $this->requireAuth()['sub'];
+        $statement = $this->db->prepare(
+            'SELECT g.id, g.name, (g.owner_id = ?) AS isOwner
+               FROM travel_groups g JOIN group_members m ON m.group_id = g.id
+              WHERE m.user_id = ? ORDER BY g.name, g.id'
+        );
+        $statement->execute([$user, $user]);
+        $groups = $statement->fetchAll();
+        foreach ($groups as &$group) {
+            $group['isOwner'] = (bool) $group['isOwner'];
+        }
+        unset($group);
+        $this->respond(200, ['items' => $groups]);
+    }
+
+    private function createGroup(array $body): never
+    {
+        $user = $this->requireAuth()['sub'];
+        $name = $body['name'] ?? null;
+        if (!is_string($name) || trim($name) === '' || $this->characterLength(trim($name)) > 150) {
+            $this->invalidRequest(['name' => 'Podaj nazwę grupy o długości do 150 znaków.']);
+        }
+        $id = $this->uuid();
+        $this->db->beginTransaction();
+        try {
+            $lock = $this->db->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE');
+            $lock->execute([$user]);
+            if (!$lock->fetch()) {
+                throw new ApiException(401, ['error' => 'INVALID_OR_EXPIRED_TOKEN']);
+            }
+            $this->db->prepare('INSERT INTO travel_groups (id, owner_id, name) VALUES (?, ?, ?)')
+                ->execute([$id, $user, trim($name)]);
+            $this->db->prepare('INSERT INTO group_members (group_id, user_id) VALUES (?, ?)')
+                ->execute([$id, $user]);
+            $migrated = $this->db->prepare('SELECT group_id FROM group_legacy_migrations WHERE user_id = ?');
+            $migrated->execute([$user]);
+            if (!$migrated->fetch()) {
+                $this->db->prepare(
+                    'INSERT INTO group_places (group_id, place_id, description, has_description)
+                     SELECT ?, old.place_id, pp.description, pp.user_id IS NOT NULL
+                       FROM group_legacy_places old
+                       LEFT JOIN place_personal_data pp ON pp.user_id = old.user_id AND pp.place_id = old.place_id
+                      WHERE old.user_id = ?'
+                )->execute([$id, $user]);
+                $this->db->prepare(
+                    'INSERT IGNORE INTO group_places (group_id, place_id)
+                     SELECT ?, i.place_id FROM group_legacy_images old
+                       JOIN place_images i ON i.id = old.image_id WHERE old.user_id = ?'
+                )->execute([$id, $user]);
+                $this->db->prepare(
+                    'INSERT INTO group_images (group_id, image_id)
+                     SELECT ?, old.image_id FROM group_legacy_images old
+                      WHERE old.user_id = ? AND NOT EXISTS
+                        (SELECT 1 FROM group_images gi WHERE gi.image_id = old.image_id)'
+                )->execute([$id, $user]);
+                $this->db->prepare('INSERT INTO group_legacy_migrations (user_id, group_id) VALUES (?, ?)')
+                    ->execute([$user, $id]);
+            }
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+        $this->respond(201, ['id' => $id, 'name' => trim($name), 'isOwner' => true]);
+    }
+
+    private function groupMembers(string $groupId): never
+    {
+        $user = $this->requireAuth()['sub'];
+        $this->requireGroupOwner($groupId, $user);
+        $statement = $this->db->prepare(
+            'SELECT u.id, u.email, (g.owner_id = u.id) AS isOwner
+               FROM group_members m JOIN users u ON u.id = m.user_id
+               JOIN travel_groups g ON g.id = m.group_id
+              WHERE m.group_id = ? ORDER BY isOwner DESC, u.email'
+        );
+        $statement->execute([$groupId]);
+        $members = $statement->fetchAll();
+        foreach ($members as &$member) {
+            $member['isOwner'] = (bool) $member['isOwner'];
+        }
+        unset($member);
+        $this->respond(200, ['items' => $members]);
+    }
+
+    private function removeGroupMember(string $groupId, string $memberId): never
+    {
+        $user = $this->requireAuth()['sub'];
+        $this->requireGroupOwner($groupId, $user);
+        if ($memberId === $user) {
+            $this->invalidRequest(['member' => 'Nie można usunąć właściciela grupy.']);
+        }
+        $statement = $this->db->prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?');
+        $statement->execute([$groupId, $memberId]);
+        if ($statement->rowCount() === 0) {
+            throw new ApiException(404, ['error' => 'GROUP_MEMBER_NOT_FOUND']);
+        }
+        $this->respond(200, ['removed' => true]);
+    }
+
+    private function createGroupInvitation(string $groupId): never
+    {
+        $user = $this->requireAuth()['sub'];
+        $this->requireGroupOwner($groupId, $user);
+        $token = bin2hex(random_bytes(32));
+        $this->db->prepare(
+            'INSERT INTO group_invitations (token_hash, group_id, expires_at)
+             VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY))'
+        )->execute([hash('sha256', $token), $groupId]);
+        $this->respond(201, ['link' => 'zwiedzak://invite/' . $token, 'expiresInSeconds' => 604800]);
+    }
+
+    private function invitationToken(array $body): string
+    {
+        $token = $body['token'] ?? null;
+        if (!is_string($token) || preg_match('/\A[a-f0-9]{64}\z/', $token) !== 1) {
+            $this->invalidRequest(['token' => 'Niepoprawne zaproszenie.']);
+        }
+        return $token;
+    }
+
+    private function inspectGroupInvitation(array $body): never
+    {
+        $this->requireAuth();
+        $token = $this->invitationToken($body);
+        $statement = $this->db->prepare(
+            'SELECT g.id, g.name FROM group_invitations i
+               JOIN travel_groups g ON g.id = i.group_id
+              WHERE i.token_hash = ? AND i.used_at IS NULL AND i.expires_at > UTC_TIMESTAMP()'
+        );
+        $statement->execute([hash('sha256', $token)]);
+        $group = $statement->fetch();
+        if (!$group) {
+            throw new ApiException(404, ['error' => 'INVITATION_NOT_FOUND']);
+        }
+        $this->respond(200, $group);
+    }
+
+    private function acceptGroupInvitation(array $body): never
+    {
+        $user = $this->requireAuth()['sub'];
+        $token = $this->invitationToken($body);
+        $this->db->beginTransaction();
+        try {
+            $statement = $this->db->prepare(
+                'SELECT group_id FROM group_invitations
+                  WHERE token_hash = ? AND used_at IS NULL AND expires_at > UTC_TIMESTAMP() FOR UPDATE'
+            );
+            $hash = hash('sha256', $token);
+            $statement->execute([$hash]);
+            $invitation = $statement->fetch();
+            if (!$invitation) {
+                throw new ApiException(404, ['error' => 'INVITATION_NOT_FOUND']);
+            }
+            $this->db->prepare('INSERT INTO group_members (group_id, user_id) VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE user_id = user_id')->execute([$invitation['group_id'], $user]);
+            $this->db->prepare('UPDATE group_invitations SET used_at = UTC_TIMESTAMP() WHERE token_hash = ?')
+                ->execute([$hash]);
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+        $this->respond(200, ['groupId' => $invitation['group_id']]);
+    }
+
+    private function sendGroupMessage(string $groupId, string $memberId, array $body): never
+    {
+        $user = $this->requireAuth()['sub'];
+        $group = $this->requireGroupOwner($groupId, $user);
+        $message = $body['message'] ?? null;
+        if (!is_string($message) || trim($message) === '' || $this->characterLength($message) > 1000) {
+            $this->invalidRequest(['message' => 'Wiadomość musi mieć od 1 do 1000 znaków.']);
+        }
+        $statement = $this->db->prepare(
+            'SELECT u.email FROM group_members m JOIN users u ON u.id = m.user_id
+              WHERE m.group_id = ? AND m.user_id = ?'
+        );
+        $statement->execute([$groupId, $memberId]);
+        $member = $statement->fetch();
+        if (!$member) {
+            throw new ApiException(404, ['error' => 'GROUP_MEMBER_NOT_FOUND']);
+        }
+        try {
+            $this->registrationMailer->sendGroupMessage($member['email'], $group['name'], trim($message));
+        } catch (EmailDeliveryException $error) {
+            error_log('Group message delivery failed: ' . $error->getMessage());
+            throw new ApiException(503, ['error' => 'EMAIL_DELIVERY_FAILED']);
+        }
+        $this->respond(200, ['sent' => true]);
+    }
+
+    private function requireGroup(string $groupId, string $user): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT g.id, g.name, g.owner_id FROM travel_groups g
+               JOIN group_members m ON m.group_id = g.id
+              WHERE g.id = ? AND m.user_id = ?'
+        );
+        $statement->execute([$groupId, $user]);
+        $group = $statement->fetch();
+        if (!$group) {
+            throw new ApiException(403, ['error' => 'GROUP_ACCESS_DENIED']);
+        }
+        return $group;
+    }
+
+    private function requireGroupOwner(string $groupId, string $user): array
+    {
+        $group = $this->requireGroup($groupId, $user);
+        if ($group['owner_id'] !== $user) {
+            throw new ApiException(403, ['error' => 'GROUP_OWNER_REQUIRED']);
+        }
+        return $group;
+    }
+
+    private function activeGroup(?array $claims, bool $required = false): ?string
+    {
+        $groupId = $_SERVER['HTTP_X_GROUP_ID'] ?? '';
+        if ($groupId === '') {
+            if ($required) {
+                throw new ApiException(400, ['error' => 'GROUP_REQUIRED']);
+            }
+            return null;
+        }
+        if ($claims === null) {
+            throw new ApiException(401, ['error' => 'UNAUTHORIZED']);
+        }
+        $this->requireGroup($groupId, $claims['sub']);
+        return $groupId;
     }
 
     private function register(array $body): never
@@ -472,6 +732,8 @@ final class Api
     private function nearby(): never
     {
         $claims = $this->optionalAuth();
+        $groupId = $this->activeGroup($claims);
+        $groupSql = $groupId === null ? 'NULL' : $this->db->quote($groupId);
         $latitude = $this->queryFloat('lat', -90, 90);
         $longitude = $this->queryFloat('lng', -180, 180);
         $radius = $this->queryInt('radiusMeters', 100, 300_000, 10_000);
@@ -482,8 +744,8 @@ final class Api
         $mine = $this->mineFilter($claims);
         $conditions = [
             $mine['visibility'],
-            'COALESCE(pp.latitude, p.latitude) BETWEEN ? AND ?',
-            'COALESCE(pp.longitude, p.longitude) BETWEEN ? AND ?',
+            'p.latitude BETWEEN ? AND ?',
+            'p.longitude BETWEEN ? AND ?',
         ];
         $parameters = [
             $longitude,
@@ -506,7 +768,7 @@ final class Api
                 if (!in_array($_GET[$filter], ['true', 'false'], true)) {
                     $this->invalidRequest([$filter => 'Dozwolone wartości to true lub false.']);
                 }
-                $conditions[] = 'COALESCE(pp.' . $column . ', p.' . $column . ') = ?';
+                $conditions[] = 'p.' . $column . ' = ?';
                 $parameters[] = $_GET[$filter] === 'true' ? 1 : 0;
             }
         }
@@ -520,7 +782,7 @@ final class Api
                        p.source_name AS sourceName, p.source_url AS sourceUrl,
                        p.source_license AS sourceLicense,
                        p.location_precision AS locationPrecision,
-                       ROUND(ST_Distance_Sphere(POINT(COALESCE(pp.longitude, p.longitude), COALESCE(pp.latitude, p.latitude)), POINT(?, ?))) AS distanceMeters,
+                       ROUND(ST_Distance_Sphere(POINT(p.longitude, p.latitude), POINT(?, ?))) AS distanceMeters,
                        ANY_VALUE(up.status) AS visitStatus,
                        ' . self::LAST_VISITED_SQL . ' AS lastVisitedAt,
                        ' . self::PERSONAL_IMAGE_SQL . ' AS thumbnailUrl,
@@ -529,9 +791,9 @@ final class Api
                   FROM places p
                   LEFT JOIN place_ratings r ON r.place_id = p.id
                   ' . $userPlacesJoin . '
-                  LEFT JOIN place_personal_data pp ON pp.user_id = up.user_id AND pp.place_id = p.id
+                  LEFT JOIN group_places gp ON gp.place_id = p.id AND gp.group_id = ' . $groupSql . '
                  WHERE ' . implode(' AND ', $conditions) . '
-                 GROUP BY p.id, up.status, up.user_id, pp.user_id, pp.place_id
+                 GROUP BY p.id, up.status, up.user_id, gp.group_id, gp.place_id
                 HAVING distanceMeters <= ?
                  ORDER BY distanceMeters ASC
                  LIMIT ?';
@@ -570,7 +832,7 @@ final class Api
         $owner = $this->db->quote($claims['sub']);
         return [
             'visibility' => "($public OR p.owner_id = $owner)",
-            'membership' => "(up.user_id IS NOT NULL OR p.owner_id = $owner)",
+            'membership' => "(up.user_id IS NOT NULL OR gp.group_id IS NOT NULL)",
         ];
     }
 
@@ -587,6 +849,8 @@ final class Api
         }
 
         $claims = $this->optionalAuth();
+        $groupId = $this->activeGroup($claims);
+        $groupSql = $groupId === null ? 'NULL' : $this->db->quote($groupId);
         if ($visited !== null && $claims === null) {
             throw new ApiException(401, ['error' => 'UNAUTHORIZED']);
         }
@@ -598,11 +862,11 @@ final class Api
         }
         $parameters = [$claims['sub'] ?? null];
         if ($name !== null) {
-            $conditions[] = "COALESCE(pp.name, p.name) LIKE ? ESCAPE '!'";
+            $conditions[] = "p.name LIKE ? ESCAPE '!'";
             $parameters[] = '%' . $this->escapeLikePattern($name) . '%';
         }
         if ($address !== null) {
-            $conditions[] = "(CASE WHEN pp.user_id IS NULL THEN p.address ELSE pp.address END) LIKE ? ESCAPE '!'";
+            $conditions[] = "p.address LIKE ? ESCAPE '!'";
             $parameters[] = '%' . $this->escapeLikePattern($address) . '%';
         }
         if ($visited === 'true') {
@@ -625,10 +889,10 @@ final class Api
                     COUNT(r.user_id) AS ratingsCount
                FROM places p
                LEFT JOIN user_places up ON up.place_id = p.id AND up.user_id = ?
-               LEFT JOIN place_personal_data pp ON pp.user_id = up.user_id AND pp.place_id = p.id
+               LEFT JOIN group_places gp ON gp.place_id = p.id AND gp.group_id = ' . $groupSql . '
                LEFT JOIN place_ratings r ON r.place_id = p.id
               WHERE ' . implode(' AND ', $conditions) . '
-              GROUP BY p.id, up.status, up.user_id, pp.user_id, pp.place_id
+              GROUP BY p.id, up.status, up.user_id, gp.group_id, gp.place_id
               ORDER BY name ASC
               LIMIT ?'
         );
@@ -673,16 +937,18 @@ final class Api
         }
 
         $claims = $this->optionalAuth();
+        $groupId = $this->activeGroup($claims);
         $isOwner = ($claims['sub'] ?? null) === $place['owner_id'];
         if (!(($place['visibility'] === 'public' && $place['status'] === 'approved') || $isOwner)) {
             throw new ApiException(404, ['error' => 'PLACE_NOT_FOUND']);
         }
 
         $imagesStatement = $this->db->prepare(
-            'SELECT id, image_url AS imageUrl, caption, created_at AS createdAt
-               FROM place_images WHERE place_id = ? AND added_by = ? ORDER BY created_at'
+            'SELECT i.id, i.image_url AS imageUrl, i.caption, i.created_at AS createdAt
+               FROM place_images i JOIN group_images gi ON gi.image_id = i.id
+              WHERE i.place_id = ? AND gi.group_id = ? ORDER BY i.created_at, i.id'
         );
-        $imagesStatement->execute([$placeId, $claims['sub'] ?? null]);
+        $imagesStatement->execute([$placeId, $groupId]);
         $visitStatus = null;
         $lastVisitedAt = null;
         if ($claims !== null) {
@@ -699,15 +965,14 @@ final class Api
                 $visitStatus = $userPlace['status'];
                 $lastVisitedAt = $userPlace['lastVisitedAt'];
             }
-            $personalStatement = $this->db->prepare(
-                'SELECT name, description, address, category, latitude, longitude,
-                        has_accommodation AS hasAccommodation, has_food AS hasFood
-                   FROM place_personal_data WHERE user_id = ? AND place_id = ?'
+            $groupStatement = $this->db->prepare(
+                'SELECT description FROM group_places
+                  WHERE group_id = ? AND place_id = ? AND has_description = 1'
             );
-            $personalStatement->execute([$claims['sub'], $placeId]);
-            $personal = $personalStatement->fetch();
-            if ($personal) {
-                $place = array_replace($place, $personal);
+            $groupStatement->execute([$groupId, $placeId]);
+            $groupPlace = $groupStatement->fetch();
+            if ($groupPlace) {
+                $place['description'] = $groupPlace['description'];
             }
         }
         unset($place['owner_id']);
@@ -718,7 +983,7 @@ final class Api
         $place['averageRating'] = (float) $place['averageRating'];
         $place['ratingsCount'] = (int) $place['ratingsCount'];
         $place['visitStatus'] = $visitStatus;
-        $place['canEdit'] = $claims !== null;
+        $place['canEdit'] = $claims !== null && $groupId !== null;
         $place['lastVisitedAt'] = $lastVisitedAt;
         $place['markerColor'] = $this->markerColor($visitStatus);
         $place['images'] = $imagesStatement->fetchAll();
@@ -741,6 +1006,7 @@ final class Api
     private function createPlace(array $body): never
     {
         $claims = $this->requireAuth();
+        $groupId = $this->activeGroup($claims, true);
         $data = $this->validatePlaceData($body);
         $visibility = $body['visibility'] ?? 'public';
         $confirmDistinct = $body['confirmDistinct'] ?? false;
@@ -780,7 +1046,7 @@ final class Api
                 $claims['sub'],
                 $data['name'],
                 $this->normalizeName($data['name']),
-                $data['description'],
+                null,
                 $data['address'],
                 $data['category'],
                 $data['latitude'],
@@ -790,6 +1056,9 @@ final class Api
                 $visibility,
                 $status,
             ]);
+            $this->db->prepare(
+                'INSERT INTO group_places (group_id, place_id, description, has_description) VALUES (?, ?, ?, 1)'
+            )->execute([$groupId, $id, $data['description']]);
             if ($hasVisitSelection || $hasVisitStatus) {
                 $selectedStatus = $hasVisitStatus ? $visitStatus : ($visited ? 'visited' : 'planned');
                 $lastVisitedAt = $this->saveUserPlaceStatus($claims['sub'], $id, $selectedStatus);
@@ -856,8 +1125,9 @@ final class Api
     private function editPlace(string $placeId, array $body): never
     {
         $claims = $this->requireAuth();
+        $groupId = $this->activeGroup($claims, true);
         $fields = ['name', 'category', 'latitude', 'longitude', 'description', 'address', 'hasAccommodation', 'hasFood'];
-        $allowed = array_merge($fields, ['visibility', 'confirmDistinct', 'visited', 'visitStatus', 'applyToShared']);
+        $allowed = array_merge($fields, ['visibility', 'confirmDistinct', 'visited', 'visitStatus', 'applyToShared', 'addToGroup']);
         if ($body === [] || array_diff(array_keys($body), $allowed) !== []) {
             $this->invalidRequest(['place' => 'Podaj dozwolone pola do edycji.']);
         }
@@ -868,6 +1138,7 @@ final class Api
         if (($body['visibility'] ?? 'public') !== 'public' ||
             !is_bool($body['confirmDistinct'] ?? false) ||
             ($body['applyToShared'] ?? false) !== false ||
+            (array_key_exists('addToGroup', $body) && $body['addToGroup'] !== true) ||
             ($hasVisitSelection && !is_bool($visited)) ||
             ($hasVisitStatus && !in_array($visitStatus, ['planned', 'visited', 'avoid'], true)) ||
             ($hasVisitSelection && $hasVisitStatus)) {
@@ -879,16 +1150,22 @@ final class Api
             $statement = $this->db->prepare(
                 "SELECT p.owner_id, p.visibility, p.status, " . self::PERSONAL_FIELDS_SQL . "
                    FROM places p
-                   LEFT JOIN place_personal_data pp ON pp.place_id = p.id AND pp.user_id = ?
+                   LEFT JOIN group_places gp ON gp.place_id = p.id AND gp.group_id = ?
                   WHERE p.id = ? FOR UPDATE"
             );
-            $statement->execute([$claims['sub'], $placeId]);
+            $statement->execute([$groupId, $placeId]);
             $place = $statement->fetch();
             if (!$place || ($place['owner_id'] !== $claims['sub'] &&
                 !($place['visibility'] === 'public' && $place['status'] === 'approved'))) {
                 throw new ApiException(404, ['error' => 'PLACE_NOT_FOUND']);
             }
             $changes = array_intersect_key($body, array_flip($fields));
+            if ($changes !== [] || ($body['addToGroup'] ?? false)) {
+                $this->db->prepare(
+                    'INSERT INTO group_places (group_id, place_id) VALUES (?, ?)
+                     ON DUPLICATE KEY UPDATE group_id = group_id'
+                )->execute([$groupId, $placeId]);
+            }
             if ($hasVisitSelection) {
                 $lastVisitedAt = $this->saveUserPlaceStatus($claims['sub'], $placeId, $visited ? 'visited' : 'planned');
             } elseif ($hasVisitStatus) {
@@ -917,19 +1194,34 @@ final class Api
                     'hasFood' => (bool) $place['hasFood'],
                 ];
                 $data = $this->validatePlaceData(array_replace($existing, $changes));
-                $this->db->prepare(
-                    'INSERT INTO place_personal_data
-                        (user_id, place_id, name, category, latitude, longitude, description, address, has_accommodation, has_food)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                     ON DUPLICATE KEY UPDATE name = VALUES(name), category = VALUES(category),
-                         latitude = VALUES(latitude), longitude = VALUES(longitude),
-                         description = VALUES(description), address = VALUES(address),
-                         has_accommodation = VALUES(has_accommodation), has_food = VALUES(has_food)'
-                )->execute([
-                    $claims['sub'], $placeId, $data['name'], $data['category'],
-                    $data['latitude'], $data['longitude'], $data['description'], $data['address'],
-                    $data['hasAccommodation'] ? 1 : 0, $data['hasFood'] ? 1 : 0,
-                ]);
+                if (array_key_exists('description', $changes)) {
+                    $this->db->prepare(
+                        'UPDATE group_places SET description = ?, has_description = 1
+                          WHERE group_id = ? AND place_id = ?'
+                    )->execute([$data['description'], $groupId, $placeId]);
+                }
+                $columns = [
+                    'name' => 'name', 'category' => 'category', 'latitude' => 'latitude',
+                    'longitude' => 'longitude', 'address' => 'address',
+                    'hasAccommodation' => 'has_accommodation', 'hasFood' => 'has_food',
+                ];
+                $updates = [];
+                $values = [];
+                foreach ($columns as $field => $column) {
+                    if (array_key_exists($field, $changes)) {
+                        $updates[] = $column . ' = ?';
+                        $values[] = is_bool($data[$field]) ? (int) $data[$field] : $data[$field];
+                        if ($field === 'name') {
+                            $updates[] = 'normalized_name = ?';
+                            $values[] = $this->normalizeName($data['name']);
+                        }
+                    }
+                }
+                if ($updates !== []) {
+                    $values[] = $placeId;
+                    $this->db->prepare('UPDATE places SET ' . implode(', ', $updates) . ' WHERE id = ?')
+                        ->execute($values);
+                }
             }
             $this->db->commit();
         } catch (Throwable $error) {
@@ -958,6 +1250,7 @@ final class Api
     private function myPlaces(): never
     {
         $claims = $this->requireAuth();
+        $groupId = $this->activeGroup($claims, true);
         $status = $_GET['status'] ?? null;
         if ($status !== null && !in_array($status, ['planned', 'visited', 'avoid'], true)) {
             $this->invalidRequest(['status' => 'Dozwolone wartości to planned, visited lub avoid.']);
@@ -967,11 +1260,12 @@ final class Api
                        up.status AS visitStatus, up.updated_at AS updatedAt,
                        ' . self::LAST_VISITED_SQL . ' AS lastVisitedAt,
                        ' . self::PERSONAL_IMAGE_SQL . ' AS thumbnailUrl
-                  FROM user_places up
-                  JOIN places p ON p.id = up.place_id
-                  LEFT JOIN place_personal_data pp ON pp.user_id = up.user_id AND pp.place_id = p.id
-                 WHERE up.user_id = ?';
-        $parameters = [$claims['sub']];
+                  FROM places p
+                  LEFT JOIN user_places up ON up.place_id = p.id AND up.user_id = ?
+                  LEFT JOIN group_places gp ON gp.place_id = p.id AND gp.group_id = ?
+                 WHERE (up.user_id IS NOT NULL OR gp.group_id IS NOT NULL)
+                   AND ((p.visibility = \'public\' AND p.status = \'approved\') OR p.owner_id = ?)';
+        $parameters = [$claims['sub'], $groupId, $claims['sub']];
         if ($status !== null) {
             $sql .= ' AND up.status = ?';
             $parameters[] = $status;
@@ -996,6 +1290,7 @@ final class Api
     private function updateUserPlace(string $placeId, array $body): never
     {
         $claims = $this->requireAuth();
+        $this->activeGroup($claims, true);
         $status = $body['status'] ?? null;
         if (!in_array($status, ['planned', 'visited', 'avoid'], true)) {
             $this->invalidRequest(['status' => 'Dozwolone wartości to planned, visited lub avoid.']);
@@ -1072,15 +1367,16 @@ final class Api
     private function addImage(string $placeId, array $body, string $contentType, string $scriptDirectory): never
     {
         $claims = $this->requireAuth();
+        $groupId = $this->activeGroup($claims, true);
         $this->requirePlaceAccessible($placeId, $claims['sub']);
         if ($contentType === 'multipart/form-data') {
-            $this->uploadImage($placeId, $claims['sub'], $body, $scriptDirectory);
+            $this->uploadImage($placeId, $claims['sub'], $groupId, $body, $scriptDirectory);
         }
 
         $this->invalidRequest(['image' => 'Prześlij zdjęcie jako multipart/form-data w polu image.']);
     }
 
-    private function uploadImage(string $placeId, string $userId, array $body, string $scriptDirectory): never
+    private function uploadImage(string $placeId, string $userId, string $groupId, array $body, string $scriptDirectory): never
     {
         $caption = $body['caption'] ?? null;
         if ($caption !== null && (!is_string($caption) || $this->characterLength($caption) > 255)) {
@@ -1133,6 +1429,12 @@ final class Api
                 'INSERT INTO place_images (id, place_id, added_by, image_url, caption) VALUES (?, ?, ?, ?, ?)'
             );
             $statement->execute([$imageId, $placeId, $userId, 'local:' . $imageId, $caption]);
+            $this->db->prepare(
+                'INSERT INTO group_places (group_id, place_id) VALUES (?, ?)
+                 ON DUPLICATE KEY UPDATE group_id = group_id'
+            )->execute([$groupId, $placeId]);
+            $this->db->prepare('INSERT INTO group_images (group_id, image_id) VALUES (?, ?)')
+                ->execute([$groupId, $imageId]);
             $this->db->commit();
         } catch (Throwable $error) {
             if ($this->db->inTransaction()) {
@@ -1152,17 +1454,19 @@ final class Api
     private function getUploadedImage(string $imageId): never
     {
         $claims = $this->requireAuth();
+        $groupId = $this->activeGroup($claims, true);
         $statement = $this->db->prepare(
-            "SELECT i.id
-               FROM place_images i JOIN places p ON p.id = i.place_id
-              WHERE i.id = ? AND i.image_url = ? AND i.added_by = ?
+            "SELECT i.id, i.added_by
+               FROM place_images i JOIN group_images gi ON gi.image_id = i.id
+              WHERE i.id = ? AND i.image_url = ? AND gi.group_id = ?
               LIMIT 1"
         );
-        $statement->execute([$imageId, 'local:' . $imageId, $claims['sub']]);
-        if (!$statement->fetch()) {
+        $statement->execute([$imageId, 'local:' . $imageId, $groupId]);
+        $image = $statement->fetch();
+        if (!$image) {
             throw new ApiException(404, ['error' => 'IMAGE_NOT_FOUND']);
         }
-        $path = $this->userImageDirectory($claims['sub']) . DIRECTORY_SEPARATOR . $imageId;
+        $path = $this->userImageDirectory($image['added_by']) . DIRECTORY_SEPARATOR . $imageId;
         if (!is_file($path)) {
             $path = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . $imageId;
         }
@@ -1186,6 +1490,7 @@ final class Api
     private function ratePlace(string $placeId, array $body): never
     {
         $claims = $this->requireAuth();
+        $this->activeGroup($claims, true);
         $score = $body['score'] ?? null;
         if (!is_int($score) || $score < 1 || $score > 5) {
             $this->invalidRequest(['score' => 'Ocena musi być liczbą całkowitą od 1 do 5.']);

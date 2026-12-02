@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/Config.php';
 require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/Jwt.php';
+require_once __DIR__ . '/group-fixtures.php';
 
 function editTestUuid(): string
 {
@@ -17,6 +18,9 @@ function editRequest(string $method, string $path, ?string $token = null, ?array
     $headers = ['Content-Type: application/json'];
     if ($token !== null) {
         $headers[] = 'Authorization: Bearer ' . $token;
+        if (isset($GLOBALS['testGroups'][$token])) {
+            $headers[] = 'X-Group-Id: ' . $GLOBALS['testGroups'][$token];
+        }
     }
     $context = stream_context_create(['http' => [
         'method' => $method,
@@ -50,12 +54,17 @@ $pendingPlace = editTestUuid();
 $competitor = editTestUuid();
 $token = Jwt::issue($owner, 'user', $config['jwt_secret']);
 $otherToken = Jwt::issue($other, 'user', $config['jwt_secret']);
+$group = null;
+$otherGroup = null;
 
 try {
     $user = $db->prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)');
     foreach ([$owner, $other] as $id) {
         $user->execute([$id, $id . '@example.invalid', 'test']);
     }
+    $group = createTestGroup($db, $owner);
+    $otherGroup = createTestGroup($db, $other);
+    $GLOBALS['testGroups'] = [$token => $group, $otherToken => $otherGroup];
     $place = $db->prepare(
         'INSERT INTO places (id, owner_id, name, normalized_name, category, latitude, longitude, visibility, status)
          VALUES (?, ?, ?, ?, ?, -80, -170, ?, ?)'
@@ -64,8 +73,10 @@ try {
     $place->execute([$publicPlace, $owner, 'Public place', 'public place', 'zamek', 'public', 'approved']);
     $place->execute([$pendingPlace, $owner, 'Pending place', 'pending place', 'zamek', 'public', 'pending']);
     $db->prepare('UPDATE places SET latitude = -75 WHERE id = ?')->execute([$pendingPlace]);
+    $imageId = editTestUuid();
     $db->prepare('INSERT INTO place_images (id, place_id, added_by, image_url) VALUES (?, ?, ?, ?)')
-        ->execute([editTestUuid(), $privatePlace, $owner, 'https://example.com/photo.jpg']);
+        ->execute([$imageId, $privatePlace, $owner, 'https://example.com/photo.jpg']);
+    $db->prepare('INSERT INTO group_images (group_id, image_id) VALUES (?, ?)')->execute([$group, $imageId]);
 
     $ownerDetails = expectEditStatus(editRequest('GET', '/api/v1/places/' . $privatePlace, $token), 200);
     if (!$ownerDetails['canEdit']) {
@@ -155,8 +166,8 @@ try {
         throw new RuntimeException('Editing an approved public place changed its approval status.');
     }
     $publicDetails = expectEditStatus(editRequest('GET', '/api/v1/places/' . $publicPlace), 200);
-    if ($publicDetails['name'] !== 'Public place' || $publicDetails['canEdit']) {
-        throw new RuntimeException('Personal edit changed the public place.');
+    if ($publicDetails['name'] !== 'Renamed public place' || $publicDetails['canEdit']) {
+        throw new RuntimeException('Public edit did not change the public place.');
     }
     $place->execute([$competitor, $other, 'Competing place', 'competing place', 'zamek', 'public', 'approved']);
     expectEditStatus(editRequest('PATCH', '/api/v1/places/' . $publicPlace, $token, [
@@ -173,14 +184,16 @@ try {
         throw new RuntimeException('A personal edit must record the visit.');
     }
     $publicDetails = expectEditStatus(editRequest('GET', '/api/v1/places/' . $publicPlace), 200);
-    if ($publicDetails['name'] !== 'Public place' || $publicDetails['description'] === 'Updated') {
-        throw new RuntimeException('Personal edits must not change the public place.');
+    if ($publicDetails['name'] !== 'Competing place' || $publicDetails['description'] === 'Updated') {
+        throw new RuntimeException('Public fields and group description were not separated.');
     }
     expectEditStatus(editRequest('PATCH', '/api/v1/places/' . $publicPlace, $token, [
         'name' => 'Competing place', 'confirmDistinct' => true,
     ]), 200);
     echo "Place editing integration tests passed.\n";
 } finally {
+    deleteTestGroup($db, $group);
+    deleteTestGroup($db, $otherGroup);
     $deletePlaces = $db->prepare('DELETE FROM places WHERE owner_id IN (?, ?)');
     $deletePlaces->execute([$owner, $other]);
     $deleteUsers = $db->prepare('DELETE FROM users WHERE id IN (?, ?)');

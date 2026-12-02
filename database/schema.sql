@@ -127,3 +127,73 @@ CREATE TABLE place_ratings (
   CONSTRAINT chk_rating_score CHECK (score BETWEEN 1 AND 5),
   INDEX idx_ratings_place (place_id)
 );
+
+CREATE TABLE travel_groups (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  owner_id CHAR(36) NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_travel_groups_owner FOREIGN KEY (owner_id) REFERENCES users(id)
+);
+
+CREATE TABLE group_members (
+  group_id CHAR(36) NOT NULL,
+  user_id CHAR(36) NOT NULL,
+  joined_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (group_id, user_id),
+  INDEX idx_group_members_user (user_id),
+  CONSTRAINT fk_group_members_group FOREIGN KEY (group_id) REFERENCES travel_groups(id) ON DELETE CASCADE,
+  CONSTRAINT fk_group_members_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE group_invitations (
+  token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+  group_id CHAR(36) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  CONSTRAINT fk_group_invitations_group FOREIGN KEY (group_id) REFERENCES travel_groups(id) ON DELETE CASCADE
+);
+
+CREATE TABLE group_legacy_migrations (
+  user_id CHAR(36) NOT NULL PRIMARY KEY,
+  group_id CHAR(36) NOT NULL,
+  CONSTRAINT fk_group_legacy_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_group_legacy_group FOREIGN KEY (group_id) REFERENCES travel_groups(id)
+);
+
+CREATE TABLE group_legacy_places (
+  user_id CHAR(36) NOT NULL,
+  place_id CHAR(36) NOT NULL,
+  PRIMARY KEY (user_id, place_id),
+  CONSTRAINT fk_group_legacy_place FOREIGN KEY (user_id, place_id) REFERENCES user_places(user_id, place_id) ON DELETE CASCADE
+);
+
+CREATE TABLE group_legacy_images (
+  image_id CHAR(36) NOT NULL PRIMARY KEY,
+  user_id CHAR(36) NOT NULL,
+  INDEX idx_group_legacy_images_user (user_id),
+  CONSTRAINT fk_group_legacy_image FOREIGN KEY (image_id) REFERENCES place_images(id) ON DELETE CASCADE,
+  CONSTRAINT fk_group_legacy_image_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE group_legacy_snapshot (id TINYINT NOT NULL PRIMARY KEY);
+INSERT INTO group_legacy_snapshot (id) VALUES (1);
+
+CREATE TABLE group_places (
+  group_id CHAR(36) NOT NULL,
+  place_id CHAR(36) NOT NULL,
+  description TEXT NULL,
+  has_description BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY (group_id, place_id),
+  CONSTRAINT fk_group_places_group FOREIGN KEY (group_id) REFERENCES travel_groups(id) ON DELETE CASCADE,
+  CONSTRAINT fk_group_places_place FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+);
+
+CREATE TABLE group_images (
+  group_id CHAR(36) NOT NULL,
+  image_id CHAR(36) NOT NULL,
+  PRIMARY KEY (group_id, image_id),
+  UNIQUE KEY uq_group_image (image_id),
+  CONSTRAINT fk_group_images_group FOREIGN KEY (group_id) REFERENCES travel_groups(id) ON DELETE CASCADE,
+  CONSTRAINT fk_group_images_image FOREIGN KEY (image_id) REFERENCES place_images(id) ON DELETE CASCADE
+);

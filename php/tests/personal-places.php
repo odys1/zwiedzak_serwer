@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/Config.php';
 require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/Jwt.php';
+require_once __DIR__ . '/group-fixtures.php';
 
 function personalUuid(): string
 {
@@ -17,6 +18,9 @@ function personalRequest(string $method, string $path, ?string $token = null, ?s
     $headers = ['Content-Type: ' . $type];
     if ($token !== null) {
         $headers[] = 'Authorization: Bearer ' . $token;
+        if (isset($GLOBALS['testGroups'][$token])) {
+            $headers[] = 'X-Group-Id: ' . $GLOBALS['testGroups'][$token];
+        }
     }
     $context = stream_context_create(['http' => [
         'method' => $method, 'header' => implode("\r\n", $headers), 'content' => $body ?? '',
@@ -53,12 +57,17 @@ $tokenB = Jwt::issue($bob, 'user', $config['jwt_secret']);
 $placeId = null;
 $imageId = null;
 $aliceImageId = null;
+$groupA = null;
+$groupB = null;
 
 try {
     $insert = $db->prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)');
     foreach ([$alice, $bob] as $user) {
         $insert->execute([$user, $user . '@example.invalid', 'test']);
     }
+    $groupA = createTestGroup($db, $alice);
+    $groupB = createTestGroup($db, $bob);
+    $GLOBALS['testGroups'] = [$tokenA => $groupA, $tokenB => $groupB];
     $created = personalExpect(personalRequest('POST', '/api/v1/places', $tokenA, json_encode([
         'name' => 'Personal place', 'category' => 'zamek', 'latitude' => 10, 'longitude' => 20,
         'description' => 'Shared description', 'confirmDistinct' => true,
@@ -80,8 +89,8 @@ try {
     $aliceDetails = personalExpect(personalRequest('GET', '/api/v1/places/' . $placeId, $tokenA), 200);
     personalCheck($bobDetails['name'] === 'Bob personal place' && $bobDetails['description'] === null &&
         $bobDetails['hasFood'] && $bobDetails['markerColor'] === 'green', 'Personal edit not returned');
-    personalCheck($aliceDetails['name'] === 'Personal place' && $aliceDetails['description'] === 'Shared description' &&
-        !$aliceDetails['hasFood'] && $aliceDetails['markerColor'] === 'gray', 'Personal edit leaked');
+    personalCheck($aliceDetails['name'] === 'Bob personal place' && $aliceDetails['description'] === 'Shared description' &&
+        $aliceDetails['hasFood'] && $aliceDetails['markerColor'] === 'gray', 'Public fields or group description incorrect');
     foreach (['avoid', 'avoid', 'visited', 'planned'] as $status) {
         $result = personalExpect(personalRequest('PATCH', '/api/v1/places/' . $placeId, $tokenB,
             json_encode(['visitStatus' => $status], JSON_THROW_ON_ERROR)), 200);
@@ -135,7 +144,7 @@ try {
             $items[$placeId]['markerColor'] === 'red' && $items[$placeId]['thumbnailUrl'] === $photo['imageUrl'],
             'Personal list result missing: ' . $url);
     }
-    $otherList = personalExpect(personalRequest('GET', '/api/v1/places/search?name=Personal%20place', $tokenA), 200);
+    $otherList = personalExpect(personalRequest('GET', '/api/v1/places/search?name=Bob%20personal', $tokenA), 200);
     $items = array_column($otherList['items'], null, 'id');
     personalCheck(isset($items[$placeId]) && $items[$placeId]['thumbnailUrl'] === null &&
         $items[$placeId]['markerColor'] === 'gray', 'Another user saw personal list data');
@@ -171,6 +180,8 @@ try {
             }
         }
     }
+    deleteTestGroup($db, $groupA);
+    deleteTestGroup($db, $groupB);
     if ($placeId !== null) {
         $db->prepare('DELETE FROM places WHERE id = ?')->execute([$placeId]);
     }

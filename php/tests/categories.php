@@ -4,12 +4,16 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/Config.php';
 require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/Jwt.php';
+require_once __DIR__ . '/group-fixtures.php';
 
 function categoryTestRequest(string $method, string $path, ?string $token = null, ?array $body = null): array
 {
     $headers = ['Content-Type: application/json'];
     if ($token !== null) {
         $headers[] = 'Authorization: Bearer ' . $token;
+        if (isset($GLOBALS['testGroups'][$token])) {
+            $headers[] = 'X-Group-Id: ' . $GLOBALS['testGroups'][$token];
+        }
     }
     $context = stream_context_create(['http' => [
         'method' => $method,
@@ -41,10 +45,13 @@ $owner = substr($unique, 0, 8) . '-' . substr($unique, 8, 4) . '-' . substr($uni
 $code = 'category_test_' . $unique;
 $legacyCode = 'legacy_test_' . $unique;
 $token = Jwt::issue($owner, 'user', $config['jwt_secret']);
+$group = null;
 
 try {
     $insertUser = $db->prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)');
     $insertUser->execute([$owner, $owner . '@example.invalid', 'test']);
+    $group = createTestGroup($db, $owner);
+    $GLOBALS['testGroups'][$token] = $group;
     $insertPlace = $db->prepare(
         'INSERT INTO places (id, owner_id, name, normalized_name, category, latitude, longitude, visibility, status)
          VALUES (UUID(), ?, ?, ?, ?, 50, 15, ?, ?)'
@@ -110,6 +117,7 @@ try {
     expectCategoryStatus(categoryTestRequest('POST', '/api/v1/places', $token, $place), 400);
     echo "Category integration tests passed.\n";
 } finally {
+    deleteTestGroup($db, $group);
     $deletePlaces = $db->prepare('DELETE FROM places WHERE owner_id = ?');
     $deletePlaces->execute([$owner]);
     $deleteUser = $db->prepare('DELETE FROM users WHERE id = ?');

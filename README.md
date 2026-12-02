@@ -1,6 +1,6 @@
 # Zwiedzak API
 
-REST API aplikacji Android: wspolna publiczna baza miejsc, osobiste dane i wizyty, prywatne zdjecia oraz oceny. Projekt zawiera wersje PHP przeznaczona do hostingu cPanel. Poprzedni backend Node.js zostaje w repozytorium jako lokalny prototyp.
+REST API aplikacji Android: publiczna baza miejsc i ocen, grupowe opisy i zdjecia oraz prywatne wizyty. Projekt zawiera wersje PHP przeznaczona do hostingu cPanel. Poprzedni backend Node.js zostaje w repozytorium jako lokalny prototyp.
 
 ## PHP na cPanelu
 
@@ -106,19 +106,40 @@ Chronione endpointy wymagaja naglowka `Authorization: Bearer <accessToken>`.
 | POST | `/api/v1/auth/register/verify` | publiczny | Potwierdzenie kodu i utworzenie konta |
 | POST | `/api/v1/auth/register/resend` | publiczny | Ponowne wyslanie kodu |
 | POST | `/api/v1/auth/login` | publiczny | Logowanie, JWT wazny 15 minut |
+| GET, POST | `/api/v1/groups` | zalogowany | Lista grup i utworzenie grupy |
+| GET | `/api/v1/groups/{id}/members` | wlasciciel grupy | Lista czlonkow i ich adresow e-mail |
+| DELETE | `/api/v1/groups/{id}/members/{userId}` | wlasciciel grupy | Usuniecie czlonka |
+| POST | `/api/v1/groups/{id}/invitations` | wlasciciel grupy | Jednorazowy link zaproszenia |
+| POST | `/api/v1/group-invitations/preview` | zalogowany | Sprawdzenie zaproszenia |
+| POST | `/api/v1/group-invitations/accept` | zalogowany | Przyjecie zaproszenia |
+| POST | `/api/v1/groups/{id}/members/{userId}/message` | wlasciciel grupy | Wyslanie wiadomosci e-mail do czlonka |
 | GET | `/api/v1/categories` | publiczny | Lista kategorii miejsc |
 | GET | `/api/v1/places/search?name=ci` | publiczny / zalogowany dla filtra wizyt | Wyszukiwanie po fragmencie nazwy lub adresu |
 | GET | `/api/v1/places/nearby?lat=52.23&lng=21.01&radiusMeters=10000` | publiczny / zalogowany dla `mine=true` | Zatwierdzone miejsca w okolicy; `radiusMeters` 100–300000 (np. 100000, 200000, 300000), `limit` do 100 |
 | GET | `/api/v1/places/{id}` | publiczny / wlasciciel | Szczegoly i galeria |
 | POST | `/api/v1/places` | zalogowany | Dodanie miejsca publicznego |
-| PATCH | `/api/v1/places/{id}` | zalogowany | Edycja osobistych danych i statusu wizyty |
-| GET | `/api/v1/me/places?status=planned` | zalogowany | Osobista lista miejsc |
-| PUT | `/api/v1/places/{id}/me` | zalogowany | Status osobisty: `planned`, `visited` lub `avoid` |
+| PATCH | `/api/v1/places/{id}` | czlonek grupy | Edycja danych miejsca i osobistego statusu wizyty |
+| GET | `/api/v1/me/places?status=planned` | czlonek grupy | Miejsca grupy i osobista lista miejsc |
+| PUT | `/api/v1/places/{id}/me` | czlonek grupy | Status osobisty: `planned`, `visited` lub `avoid` |
 | GET | `/api/v1/places/{id}/visits` | zalogowany | Prywatna historia wlasnych wizyt |
-| POST | `/api/v1/places/{id}/images` | zalogowany | Przeslanie prywatnego zdjecia |
-| GET | `/api/v1/images/{id}` | autor zdjecia | Pobranie przeslanego zdjecia |
-| POST | `/api/v1/places/{id}/ratings` | zalogowany | Ocena 1-5, jedna na uzytkownika |
+| POST | `/api/v1/places/{id}/images` | czlonek grupy | Przeslanie zdjecia do grupy |
+| GET | `/api/v1/images/{id}` | czlonek grupy | Pobranie zdjecia grupy |
+| POST | `/api/v1/places/{id}/ratings` | czlonek grupy | Publiczna ocena 1-5, jedna na uzytkownika |
 | PATCH | `/api/v1/admin/places/{id}` | administrator | Akceptacja albo odrzucenie propozycji |
+
+### Grupy i prywatnosc
+
+Zalogowana osoba moze nalezec do wielu grup i wybiera aktywna grupe w aplikacji. Pierwsza grupe mozna zalozyc przez `POST /api/v1/groups` z `{"name":"Nazwa"}` albo dolaczyc przez zaproszenie. Wlasciciel moze wyslac zaproszenie, usunac czlonka i wyslac mu wiadomosc przez skonfigurowany SMTP; usuniecie wlasciciela nie jest obslugiwane.
+
+Tworzenie zaproszenia zwraca jednorazowy link `zwiedzak://invite/<token>` wazny 7 dni. Przekazuj go tylko zaufanej osobie: kazdy posiadacz moze przyjac zaproszenie po zalogowaniu. Android obsluguje otwarcie linku lub wklejenie go na ekranie grup. `POST /api/v1/group-invitations/preview` i `POST /api/v1/group-invitations/accept` przyjmuja `{"token":"<token>"}`; przyjecie zuzywa link. Nie zapisuj linkow w publicznych logach ani nie publikuj ich.
+
+Zadania dotyczace grupowych miejsc i zdjec musza oprocz tokenu zawierac `X-Group-Id: <id aktywnej grupy>`. API sprawdza czlonkostwo przy kazdym zadaniu; usuniety czlonek traci dostep (`403 GROUP_ACCESS_DENIED`). Odczyty anonimowe pokazuja katalog bez danych grupy. Dodawanie i edycja miejsca, zapis wizyty, ocenianie, przesylanie i pobieranie zdjec oraz `/me/places` wymagaja aktywnej grupy (`400 GROUP_REQUIRED`).
+
+Nazwy, kategorie, GPS, adresy, nocleg i jedzenie sa publiczne; edycja tych pol jest widoczna wszystkim. Nowy opis i zdjecia sa widoczne tylko w aktywnej grupie. Wczesniej opublikowane opisy pozostaja publiczne. Wysylaj tylko zmienione pola `PATCH`, by nie nadpisac zmian innych osob; `{"addToGroup":true}` dodaje miejsce do grupy bez zmiany jego pol. Oceny sa publiczne. Status i historia wizyt naleza do uzytkownika i sa takie same w jego grupach; inni ich nie widza. Filtr „Tylko moje” laczy miejsca aktywnej grupy z osobista lista uzytkownika.
+
+Pierwsze utworzenie wlasnej grupy kopiuje do niej wczesniejsze osobiste opisy, powiazania miejsc i zdjecia zapisane w chwili migracji. Przyjecie zaproszenia niczego nie przenosi; dane dodane pozniej w innej grupie nie sa automatycznie kopiowane. Dawne osobiste wersje publicznych pol pozostaja w bazie do przegladu, ale nie sa automatycznie publikowane ani pokazywane. Wizyty pozostaja przy uzytkowniku. Migracja nie usuwa danych.
+
+**Bezpieczenstwo:** uzywaj HTTPS przed korzystaniem z prawdziwych kont, zdjec lub zaproszen. Obecny HTTP sluzy jedynie testom fikcyjnych danych i moze ujawnic haslo, token oraz link zaproszenia. Link `zwiedzak://` jest obslugiwany przez aplikacje Android i moze zostac przechwycony przez inna aplikacje rejestrujaca ten sam schemat; przed rzeczywistym uzyciem skonfiguruj zweryfikowane HTTPS App Links.
 
 ### Kategorie miejsc
 
@@ -256,7 +277,7 @@ W istniejacej bazie wykonaj jednorazowo migracje `database/migrations/20261113_a
 
 Formularz moze pozwolic wybrac kilka zdjec z galerii lub zrobic je aparatem, ale API zapisuje miejsce i kazde zdjecie osobnym zadaniem:
 
-1. Zalogowany uzytkownik wysyla `POST /api/v1/places` z naglowkiem `Authorization: Bearer <accessToken>` i `Content-Type: application/json`, np.:
+1. Zalogowany uzytkownik wysyla `POST /api/v1/places` z naglowkami `Authorization: Bearer <accessToken>`, `X-Group-Id: <groupId>` i `Content-Type: application/json`, np.:
 
    ```json
    {
@@ -272,9 +293,9 @@ Formularz moze pozwolic wybrac kilka zdjec z galerii lub zrobic je aparatem, ale
    }
    ```
 
-   Po `201 Created` odpowiedz ma postac `{"id":"<placeId>","status":"approved","visibility":"public"}`. Miejsce jest od razu widoczne publicznie; `visibility` mozna pominac, ale `private` jest odrzucane. Formularz nie wymaga wstepnego potwierdzenia odrebnosci miejsca. Przy `409 POSSIBLE_DUPLICATES` lub `NEARBY_PLACES_REQUIRE_CONFIRMATION` pokaz kandydatow i nie wysylaj zdjec, dopoki miejsce nie zostanie utworzone; po potwierdzeniu przez uzytkownika mozna ponowic tworzenie z `confirmDistinct: true`. Zmiana danych formularza wymaga ponownego sprawdzenia duplikatow.
+   Po `201 Created` odpowiedz ma postac `{"id":"<placeId>","status":"approved","visibility":"public"}`. Miejsce jest od razu widoczne publicznie, ale jego nowy opis jest widoczny tylko w aktywnej grupie; `visibility` mozna pominac, ale `private` jest odrzucane. Formularz nie wymaga wstepnego potwierdzenia odrebnosci miejsca. Przy `409 POSSIBLE_DUPLICATES` lub `NEARBY_PLACES_REQUIRE_CONFIRMATION` pokaz kandydatow i nie wysylaj zdjec, dopoki miejsce nie zostanie utworzone; po potwierdzeniu przez uzytkownika mozna ponowic tworzenie z `confirmDistinct: true`. Zmiana danych formularza wymaga ponownego sprawdzenia duplikatow.
 
-2. Po otrzymaniu `placeId` aplikacja wysyla kazde zdjecie osobno do `POST /api/v1/places/{placeId}/images`. Kazde zadanie ma token, pole pliku `image` i opcjonalny `caption`, jak opisano ponizej. Zapisz identyfikator miejsca i wynik kazdej wysylki, aby moc pokazac postep i ponowic tylko zdjecia bez potwierdzonego sukcesu.
+2. Po otrzymaniu `placeId` aplikacja wysyla kazde zdjecie osobno do `POST /api/v1/places/{placeId}/images`. Kazde zadanie ma token, `X-Group-Id`, pole pliku `image` i opcjonalny `caption`, jak opisano ponizej. Zapisz identyfikator miejsca i wynik kazdej wysylki, aby moc pokazac postep i ponowic tylko zdjecia bez potwierdzonego sukcesu.
 
 Zapis nie jest transakcja: jesli wyslanie zdjecia sie nie powiedzie, miejsce i poprzednie zdjecia pozostaja zapisane. Nie tworz ponownie miejsca tylko dlatego, ze zdjecie sie nie wyslalo. Przy jednoznacznej odpowiedzi bledu mozna ponowic dane zdjecie. Przy zerwaniu polaczenia odpowiedz mogla zaginac po zapisaniu zdjecia: ponowienie moze utworzyc duplikat, poniewaz API nie obsluguje kluczy idempotencji. Autor moze sprawdzic swoja galerie przez `GET /api/v1/places/{placeId}` z tokenem.
 
@@ -310,6 +331,7 @@ Przy zapisie formularza albo nacisnieciu przycisku „Oznacz jako odwiedzone” 
 ```http
 PUT /api/v1/places/{placeId}/me
 Authorization: Bearer <accessToken>
+X-Group-Id: <groupId>
 Content-Type: application/json
 
 {"status":"visited"}
@@ -340,10 +362,10 @@ Na istniejacej bazie wykonaj w phpMyAdmin `database/migrations/20261116_add_plac
 
 Po wyborze miejsca otwieraja sie szczegoly tylko do odczytu, z galeria i nawigacja. Zalogowany uzytkownik otwiera formularz przyciskiem „Edytuj miejsce”; tam moze tez dodac zdjecie, ocenic miejsce lub zapisac kolejna wizyte. Dwie ostatnie czynnosci wykonuja sie osobno i wymagaja potwierdzenia, ze niezapisane zmiany formularza nie zostana zapisane.
 
-1. Z listy wybierz `placeId`. Pobierz `GET /api/v1/places/{placeId}` z tokenem i wypelnij formularz. Zalogowany uzytkownik widzi swoje dane osobiste, a pozostali wspolne dane miejsca. `canEdit` jest `true` dla zalogowanego uzytkownika.
+1. Z listy wybierz `placeId`. Pobierz `GET /api/v1/places/{placeId}` z tokenem i `X-Group-Id` i wypelnij formularz. Uzytkownik widzi opis i zdjecia aktywnej grupy oraz swoj status wizyty. `canEdit` jest `true` dla zalogowanego czlonka z wybrana grupa.
 2. Do comboboxa dat pobierz `GET /api/v1/places/{placeId}/visits?limit=50&offset=0` z tokenem. Wyswietl `items[].visitedAt` od najnowszej, przeliczajac UTC na lokalna strefe; jesli `hasMore` jest `true`, pobierz kolejne strony. Lista jest tylko do odczytu i zawiera wylacznie wizyty zalogowanego uzytkownika. Przy braku wizyt wyswietl pusta liste.
 3. Checkbox „Oznacz jako odwiedzone” ustaw na podstawie `visitStatus`: `visited` albo `avoid` oznacza zaznaczony; `planned` albo `null` — niezaznaczony. Checkbox „Nie wracam” jest zaznaczony dla `avoid`. Zaznaczenie go zaznacza tez odwiedziny; odznaczenie pozostawia status `visited`, a odznaczenie odwiedzin ustawia `planned`.
-4. Zalogowany uzytkownik zapisuje zmiany `PATCH /api/v1/places/{placeId}`, z naglowkiem `Authorization: Bearer <accessToken>` i `Content-Type: application/json`. Przykladowy pelny formularz:
+4. Zalogowany uzytkownik zapisuje zmiany `PATCH /api/v1/places/{placeId}`, z naglowkami `Authorization: Bearer <accessToken>`, `X-Group-Id: <groupId>` i `Content-Type: application/json`. Przykladowy formularz:
 
    ```json
    {
@@ -366,7 +388,7 @@ Po wyborze miejsca otwieraja sie szczegoly tylko do odczytu, z galeria i nawigac
 
 Zamiast `visited` mozna przekazac `visitStatus` o wartosci `planned`, `visited` albo `avoid`; nie wolno podawac obu pol jednoczesnie. Przejscie z `planned` lub braku statusu do `visited` albo `avoid` dopisuje jedna wizyte. Zmiana miedzy `visited` i `avoid`, ponowne ustawienie tego samego statusu lub zmiana na `planned` nie dopisuje wizyty. Odpowiedz zawiera `visitStatus` i `lastVisitedAt`, a zmiana jest zapisywana w tej samej transakcji co dane miejsca. Aby zapisac kolejna wizyte bez zmiany statusu, uzyj `PUT /me`.
 
-Zmiany zapisywane sa w osobistych danych uzytkownika, bez zmieniania wspolnego miejsca i bez tworzenia kopii. Identyfikator pozostaje ten sam (`copied: false`). Zapis dodaje miejsce do osobistej listy, nie zmieniajac istniejacego statusu. Osobiste nazwa, adres, wspolrzedne i inne pola uwzgledniane sa przy wyszukiwaniu i filtrach. `400` oznacza niepoprawne pola lub niedozwolona opcje, `401` brak lub niepoprawny token, a `404` brak miejsca.
+Opis zapisuje sie dla aktywnej grupy, a pozostale pola miejsca zmieniaja katalog publiczny. Identyfikator pozostaje ten sam (`copied: false`). Zmiana danych dodaje miejsce do listy grupy; zmiana samego statusu nie ujawnia wizyty innym. `400` oznacza niepoprawne pola lub brak grupy, `401` brak lub niepoprawny token, `403` brak czlonkostwa, a `404` brak miejsca.
 
 Oceny `POST /ratings` nadal skladaja sie na wspolna, publiczna srednia i liczbe ocen (`averageRating`, `ratingsCount`); nie sa elementem prywatnej edycji `PATCH`.
 
@@ -386,20 +408,21 @@ interface EditPlaceApi {
     suspend fun editPlace(
         @Path("placeId") placeId: String,
         @Header("Authorization") authorization: String,
+        @Header("X-Group-Id") groupId: String,
         @Body body: RequestBody
     ): Response<EditPlaceResponse>
 }
 
 val json = JSONObject().put("name", name).put("visited", checkboxChecked)
 val body = json.toString().toRequestBody("application/json".toMediaType())
-val result = editPlaceApi.editPlace(placeId, "Bearer $accessToken", body)
+val result = editPlaceApi.editPlace(placeId, "Bearer $accessToken", groupId, body)
 ```
 
 Wymagane sa importy Retrofit (`PATCH`, `Path`, `Header`, `Body`, `Response`), `okhttp3.RequestBody`, `okhttp3.MediaType.Companion.toMediaType`, `okhttp3.RequestBody.Companion.toRequestBody` oraz `org.json.JSONObject`. Aby wyczyscic pole tekstowe, wpisz w `JSONObject` `JSONObject.NULL`, nie pomijaj klucza. Dodatkowe zdjecia nadal przesyla sie osobnymi zadaniami po zapisaniu formularza; nie sa czescia transakcji edycji.
 
 ### Przesylanie zdjec z Androida
 
-`POST /api/v1/places/{id}/images` przyjmuje `multipart/form-data` z naglowkiem `Authorization: Bearer <accessToken>`:
+`POST /api/v1/places/{id}/images` przyjmuje `multipart/form-data` z naglowkami `Authorization: Bearer <accessToken>` i `X-Group-Id: <groupId>`:
 
 - `image` — jeden plik JPEG, PNG lub WebP, maksymalnie 10 MiB (10 485 760 bajtow); serwer sprawdza jego zawartosc.
 - `caption` — opcjonalny tekst, maksymalnie 255 znakow.
@@ -413,6 +436,7 @@ interface ImageApi {
     suspend fun uploadImage(
         @Path("placeId") placeId: String,
         @Header("Authorization") authorization: String,
+        @Header("X-Group-Id") groupId: String,
         @Part image: MultipartBody.Part,
         @Part("caption") caption: RequestBody?
     ): Response<UploadImageResponse>
@@ -433,14 +457,14 @@ val body = object : RequestBody() {
 }
 val image = MultipartBody.Part.createFormData("image", "photo", body)
 val caption = "Widok zamku".toRequestBody("text/plain".toMediaType())
-val response = imageApi.uploadImage(placeId, "Bearer $accessToken", image, caption)
+val response = imageApi.uploadImage(placeId, "Bearer $accessToken", groupId, image, caption)
 ```
 
 Wymagane importy obejmuja `retrofit2.Response`, adnotacje Retrofit, `okhttp3.MultipartBody`, `okhttp3.RequestBody`, `okhttp3.MediaType.Companion.toMediaType`, `okhttp3.RequestBody.Companion.toRequestBody`, `okio.BufferedSink`, `okio.source` i `java.io.IOException`. Biblioteka sama ustawia boundary; nie ustawiaj recznie naglowka `Content-Type` calego zadania.
 
-Odpowiedz `201 Created` zawiera `{"id":"...","imageUrl":"/zwiedzak/api/v1/images/..."}`. `imageUrl` jest sciezka wzgledem domeny (prefiks `/zwiedzak` zalezy od wdrozenia); polacz ja z adresem poczatkowym domeny. Szczegoly miejsca zwracaja tylko zdjecia zalogowanego autora. Do pobrania obrazu takze wymagany jest jego token; inne osoby otrzymuja `404`, a niezalogowani `401`. Wczesniej dodane zewnetrzne adresy HTTPS nadal sa udostepniane przez zewnetrzne serwery: API nie moze zapewnic ich prywatnosci.
+Odpowiedz `201 Created` zawiera `{"id":"...","imageUrl":"/zwiedzak/api/v1/images/..."}`. `imageUrl` jest sciezka wzgledem domeny (prefiks `/zwiedzak` zalezy od wdrozenia); polacz ja z adresem poczatkowym domeny. Szczegoly zwracaja zdjecia aktywnej grupy. Pobranie obrazu wymaga tokenu i `X-Group-Id`; inne grupy otrzymuja `404`, a niezalogowani `401`. Wczesniej dodane zewnetrzne adresy HTTPS nadal sa udostepniane przez zewnetrzne serwery: API nie moze zapewnic ich prywatnosci.
 
-Listy `nearby`, `search` i `me/places` zwracaja `thumbnailUrl` ostatniego zdjecia uzytkownika albo `null`. Jest to adres oryginalnego zdjecia, nie osobny pomniejszony plik: aplikacja musi pobrac go z tokenem i wyswietlic jako miniaturke, najlepiej z lokalnym cache i pomniejszaniem obrazu. `markerColor` ma wartosc `green`, `gray` lub `red` odpowiednio dla `visited`, `planned`/braku statusu lub `avoid`.
+Listy `nearby`, `search` i `me/places` zwracaja `thumbnailUrl` ostatniego zdjecia grupy albo `null`. Jest to adres oryginalnego zdjecia, nie osobny pomniejszony plik: aplikacja musi pobrac go z tokenem i identyfikatorem grupy. Nie uzywaj wspolnego cache prywatnych zdjec. `markerColor` ma wartosc `green`, `gray` lub `red` odpowiednio dla `visited`, `planned`/braku statusu lub `avoid`.
 
 Bledy: `400 INVALID_REQUEST` — brak pliku, nieobslugiwany format lub niepoprawny podpis; `413 IMAGE_TOO_LARGE` — przekroczony limit; `401` — brak lub niepoprawny token; `404 PLACE_NOT_FOUND` — brak dostepu do miejsca; `500` — blad zapisu lub konfiguracji serwera. Przy bardzo duzym zadaniu serwer WWW moze odrzucic je wczesniej wlasna odpowiedzia `413`. Klient powinien obsluzyc takze bledy sieciowe. Nowe zewnetrzne adresy HTTPS nie sa przyjmowane.
 
@@ -448,7 +472,7 @@ Zdjecia sa zapisywane bez kompresji i bez usuwania metadanych (moga zawierac np.
 
 Na cPanelu wgraj nowy `php/src/Api.php` oraz ukryty `public/.user.ini` do `public_html/zwiedzak/.user.ini`. Ustaw w konfiguracji PHP `upload_max_filesize=10M`, `post_max_size=12M` i `display_errors=Off` (np. przez MultiPHP INI Editor); `.user.ini` dziala tylko, jesli hosting go obsluguje, a zmiany moga wymagac czasu. Bledy PHP sprawdzaj w logach serwera. Zweryfikuj tez limity serwera WWW i dostepne miejsce.
 
-**Wdrozenie zmiany modelu:** wykonaj kopie bazy i `storage/`. Podczas wdrozenia wylacz dostep do API: stara wersja moze ujawnic zdjecia po opublikowaniu miejsc. Zastosuj zalegle migracje kategorii i wizyt oraz `database/migrations/20261123_personal_place_data.sql`, wgraj API, a nastepnie wlacz dostep. Migracja publikuje wszystkie istniejace miejsca, takze prywatne, oczekujace, odrzucone i dawne kopie; nie scala duplikatow. Przejrzyj te dane przed migracja. Aktualna wersja API chroni lokalne zdjecia, ale nie moze cofnac wczesniejszego dostepu do zewnetrznych adresow ani zdjec juz pobranych przez inne osoby.
+**Wdrozenie zmiany modelu:** wykonaj kopie bazy i `storage/`. Wylacz dostep do API na czas wdrozenia, zastosuj zalegle migracje kategorii i wizyt oraz `database/migrations/20261123_personal_place_data.sql`, a nastepnie `database/migrations/20261126_groups.sql`. Wgraj API i nowa aplikacje Android. Migracja z 23 listopada publikuje wszystkie istniejace miejsca, takze prywatne, oczekujace, odrzucone i dawne kopie; nie scala duplikatow. Przejrzyj dane przed migracja. Migracja grup utrwala liste dawnych osobistych miejsc i zdjec, ale nie kopiuje ich do zaproszonych grup ani nie usuwa. Szczegoly przenoszenia znajduja sie w sekcji „Grupy i prywatnosc”. Stare aplikacje nie obsluguja `X-Group-Id` i nie moga zapisywac grupowych danych. API nie moze cofnac wczesniejszego dostepu do zewnetrznych adresow ani zdjec juz pobranych przez inne osoby.
 
 Przy tworzeniu publicznego miejsca API porownuje znormalizowana nazwe i pobliskie miejsca w promieniu 100 m; zwraca `409 POSSIBLE_DUPLICATES` albo `409 NEARBY_PLACES_REQUIRE_CONFIRMATION`. Klient moze ponowic dodawanie z `confirmDistinct: true`, jesli to odrebne miejsce.
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/Config.php';
 require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/Jwt.php';
+require_once __DIR__ . '/group-fixtures.php';
 
 function testUuid(): string
 {
@@ -17,6 +18,9 @@ function request(string $method, string $path, ?string $token = null, ?string $b
     $headers = [];
     if ($token !== null) {
         $headers[] = 'Authorization: Bearer ' . $token;
+        if (isset($GLOBALS['testGroups'][$token])) {
+            $headers[] = 'X-Group-Id: ' . $GLOBALS['testGroups'][$token];
+        }
     }
     if ($contentType !== null) {
         $headers[] = 'Content-Type: ' . $contentType;
@@ -59,6 +63,8 @@ $privatePlace = testUuid();
 $publicPlace = testUuid();
 $token = Jwt::issue($owner, 'user', $config['jwt_secret']);
 $otherToken = Jwt::issue($other, 'user', $config['jwt_secret']);
+$group = null;
+$otherGroup = null;
 $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a9sAAAAASUVORK5CYII=', true);
 if ($png === false) {
     throw new RuntimeException('Invalid test image fixture.');
@@ -69,6 +75,9 @@ try {
     foreach ([$owner, $other] as $user) {
         $insertUser->execute([$user, $user . '@example.invalid', 'test']);
     }
+    $group = createTestGroup($db, $owner);
+    $otherGroup = createTestGroup($db, $other);
+    $GLOBALS['testGroups'] = [$token => $group, $otherToken => $otherGroup];
     $insertPlace = $db->prepare(
         'INSERT INTO places (id, owner_id, name, normalized_name, category, latitude, longitude, visibility, status)
          VALUES (?, ?, ?, ?, ?, 50, 15, ?, ?)'
@@ -192,6 +201,8 @@ try {
             throw new RuntimeException('Could not clean up test image.');
         }
     }
+    deleteTestGroup($db, $group);
+    deleteTestGroup($db, $otherGroup);
     $deletePlaces = $db->prepare('DELETE FROM places WHERE owner_id = ?');
     $deletePlaces->execute([$owner]);
     $deleteUsers = $db->prepare('DELETE FROM users WHERE id IN (?, ?)');
