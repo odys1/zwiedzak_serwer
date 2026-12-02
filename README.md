@@ -107,6 +107,9 @@ Chronione endpointy wymagaja naglowka `Authorization: Bearer <accessToken>`.
 | POST | `/api/v1/auth/register/resend` | publiczny | Ponowne wyslanie kodu |
 | POST | `/api/v1/auth/login` | publiczny | Logowanie, JWT wazny 15 minut |
 | GET, POST | `/api/v1/groups` | zalogowany | Lista grup i utworzenie grupy |
+| GET | `/api/v1/groups/{id}/contents` | wlasciciel grupy | Liczba miejsc, zdjec, innych czlonkow i aktywnych zaproszen oraz `hasData` |
+| POST | `/api/v1/groups/{id}/clear` | wlasciciel grupy | Czyszczenie grupy z zachowaniem danych wlasciciela |
+| DELETE | `/api/v1/groups/{id}` | wlasciciel grupy | Usuniecie grupy; dla niepustej wymagane `?confirmNonEmpty=true` |
 | GET | `/api/v1/groups/{id}/members` | wlasciciel grupy | Lista czlonkow i ich adresow e-mail |
 | DELETE | `/api/v1/groups/{id}/members/{userId}` | wlasciciel grupy | Usuniecie czlonka |
 | POST | `/api/v1/groups/{id}/invitations` | wlasciciel grupy | Jednorazowy link zaproszenia |
@@ -114,6 +117,10 @@ Chronione endpointy wymagaja naglowka `Authorization: Bearer <accessToken>`.
 | POST | `/api/v1/group-invitations/accept` | zalogowany | Przyjecie zaproszenia |
 | POST | `/api/v1/groups/{id}/members/{userId}/message` | wlasciciel grupy | Wyslanie wiadomosci e-mail do czlonka |
 | GET | `/api/v1/categories` | publiczny | Lista kategorii miejsc |
+| GET | `/api/v1/me` | zalogowany | Aktualna rola konta |
+| POST | `/api/v1/admin/categories` | administrator | Dodanie kategorii |
+| PATCH | `/api/v1/admin/categories/{code}` | administrator | Zmiana nazwy kategorii |
+| DELETE | `/api/v1/admin/categories/{code}` | administrator | Usuniecie nieuzywanej kategorii |
 | GET | `/api/v1/places/search?name=ci` | publiczny / zalogowany dla filtra wizyt | Wyszukiwanie po fragmencie nazwy lub adresu |
 | GET | `/api/v1/places/nearby?lat=52.23&lng=21.01&radiusMeters=10000` | publiczny / zalogowany dla `mine=true` | Zatwierdzone miejsca w okolicy; `radiusMeters` 100–300000 (np. 100000, 200000, 300000), `limit` do 100 |
 | GET | `/api/v1/places/{id}` | publiczny / wlasciciel | Szczegoly i galeria |
@@ -130,6 +137,12 @@ Chronione endpointy wymagaja naglowka `Authorization: Bearer <accessToken>`.
 ### Grupy i prywatnosc
 
 Zalogowana osoba moze nalezec do wielu grup i wybiera aktywna grupe w aplikacji. Pierwsza grupe mozna zalozyc przez `POST /api/v1/groups` z `{"name":"Nazwa"}` albo dolaczyc przez zaproszenie. Wlasciciel moze wyslac zaproszenie, usunac czlonka i wyslac mu wiadomosc przez skonfigurowany SMTP; usuniecie wlasciciela nie jest obslugiwane.
+
+Nazwy grup sa globalnie unikalne, bez rozrozniania wielkosci liter zgodnie z kolacja bazy; zajeta nazwa zwraca `409 GROUP_NAME_TAKEN`. Przed usunieciem grupa jest sprawdzana przez `GET /api/v1/groups/{id}/contents`. Sama obecnosc wlasciciela nie oznacza danych, ale miejsca, zdjecia, inni czlonkowie i niewykorzystane, wazne zaproszenia juz tak. Niepusta grupa wymaga dwoch potwierdzen w Androidzie. Serwer ponownie sprawdza zawartosc: usuniecie bez `confirmNonEmpty=true` zwroci `409 GROUP_NOT_EMPTY`, jesli grupa przestala byc pusta.
+
+Wlasciciel moze wyczyscic grupe: pozostaja on sam, miejsca z jego osobistej listy, ich grupowe opisy oraz zdjecia dodane przez niego do tych miejsc. Pozostali czlonkowie, zaproszenia, inne powiazania miejsc i zdjecia sa usuwane z grupy. Usuniecie grupy usuwa wszystkie jej powiazania, opisy i zdjecia. Konta, publiczne miejsca, oceny i osobiste wizyty pozostaja. Lokalne pliki usuwanych zdjec sa kasowane; zewnetrznych plikow API nie kontroluje. Jesli po zmianie bazy nie uda sie usunac pliku, API zglasza `500 GROUP_IMAGE_CLEANUP_FAILED`, z `groupDeleted` wskazujacym czy grupe usunieto, a szczegoly zapisuje w logu serwera; plik nalezy usunac recznie. Nie ponawiaj operacji w ciemno.
+
+Na istniejacej bazie po migracji grup wykonaj `database/migrations/20261202_group_management.sql`. Przed migracja wykonaj kopie bazy i zdjec, wylacz API i sprawdz duplikaty nazw zapytaniem `SELECT name, COUNT(*) FROM travel_groups GROUP BY name HAVING COUNT(*) > 1`; przed importem nadaj duplikatom rozne nazwy. Migracja tworzy unikalny indeks i zmienia klucz migracji dawnych danych tak, aby usuniecie grupy nie powodowalo ponownego importu. Migracje mozna ponowic po przerwaniu; nie jest potrzebna na nowej bazie z aktualnym schematem.
 
 Tworzenie zaproszenia zwraca jednorazowy link `zwiedzak://invite/<token>` wazny 7 dni. Przekazuj go tylko zaufanej osobie: kazdy posiadacz moze przyjac zaproszenie po zalogowaniu. Android obsluguje otwarcie linku lub wklejenie go na ekranie grup. `POST /api/v1/group-invitations/preview` i `POST /api/v1/group-invitations/accept` przyjmuja `{"token":"<token>"}`; przyjecie zuzywa link. Nie zapisuj linkow w publicznych logach ani nie publikuj ich.
 
@@ -169,16 +182,9 @@ interface CategoriesApi {
 }
 ```
 
-Kategorie mozna dodawac i zmieniac w phpMyAdmin, np.:
+Zalogowany administrator znajdzie zarzadzanie kategoriami w profilu konta w Androidzie. `POST /api/v1/admin/categories` i `PATCH /api/v1/admin/categories/{code}` przyjmuja `{"name":"Muzeum"}`. Kod nowej kategorii jest generowany przez API i pozostaje stalym identyfikatorem; zmiana nazwy dotyczy wszystkich miejsc we wszystkich grupach. `DELETE` zwraca `409 CATEGORY_IN_USE`, jezeli kategoria wystepuje w dowolnym miejscu lub zachowanych historycznych danych osobistych. Klucze obce chronia te zaleznosci rowniez przy rownoleglych zapisach. Nie mozna juz zapisywac nieznanych kategorii: stare aplikacje wysylajace wartosci spoza listy otrzymaja blad 400. Starsze importy wymagaja, by uzywane przez nie kody kategorii istnialy w tabeli.
 
-```sql
-INSERT INTO place_categories (code, name) VALUES ('muzeum', 'Muzeum');
-UPDATE place_categories SET name = 'Dwór lub pałac' WHERE code = 'dwor';
-```
-
-`code` jest stala wartoscia zapisywana w `places.category`; nie zmieniaj go dla istniejacej kategorii. Zmiana `name` zmienia tylko etykiete. Usuniecie kategorii z listy nie zmienia istniejacych miejsc, dlatego zachowaj `inne` oraz kody nadal potrzebne aplikacji. Dla zgodnosci wstecznej serwer nadal przyjmuje dowolna poprawna wartosc tekstowa `category` o dlugosci 2–64 znakow; nieznane wartosci nie sa automatycznie dopisywane do listy. Starsze miejsca nadal zwracaja swoje oryginalne wartosci.
-
-Na istniejacej bazie przed wdrozeniem nowego API wykonaj w phpMyAdmin `database/migrations/20261116_add_place_categories.sql`. Migracje mozna powtorzyc bez nadpisywania edytowanych nazw. Nowa baza otrzymuje tabele i domyslne kategorie z `database/schema-hosting.sql` lub `database/schema.sql`. Wgraj tez aktualny `php/src/Api.php`.
+Na istniejacej bazie wykonaj kopie bazy i zdjec, wylacz API oraz importy, zastosuj wszystkie zalegle migracje (w tym `20261116_add_place_categories.sql`, migracje grup i `20261202_group_management.sql`), a potem jednorazowo `database/migrations/20261203_category_administration.sql`. Migracja dopisuje brakujace kody z miejsc i historycznych danych, zachowuje istniejace nazwy i dodaje klucze obce. Jest jednorazowa: po przerwaniu sprawdz, ktore operacje ALTER zostaly wykonane, zanim wznowisz pozostale. Przed nia sprawdz `SELECT email FROM users WHERE role = 'admin'`; jezeli jest wiecej niz jeden administrator, najpierw ustal i recznie zmien role pozostalych. Indeks dopuszcza najwyzej jednego administratora. Po migracji wgraj aktualny `php/src/Api.php` i nowa aplikacje. Nowa baza otrzymuje aktualny schemat z `database/schema-hosting.sql` lub `database/schema.sql`. Uprawnienia administratora sa sprawdzane w bazie przy kazdym zadaniu administracyjnym, takze dla wczesniej wydanych tokenow.
 
 ### Rejestracja dwuetapowa w aplikacji Android
 
@@ -494,6 +500,8 @@ W zapytaniu z `visited` dodaj naglowek `Authorization: Bearer TWOJ_TOKEN`. Wyszu
 
 `data/wikidata-polish-castles.json` zawiera 535 zamkow w Polsce z nazwami i wspolrzednymi pobranymi z Wikidata; 294 rekordy maja krotki opis z Wikidata. Dane Wikidata sa udostepniane na licencji CC0 1.0. W bazie kazdy rekord zachowuje identyfikator i link do zrodla, licencje oraz `locationPrecision: approximate`. API zwraca te pola w szczegolach i liscie pobliskich miejsc. Dane sa publiczne i widoczne dla wszystkich, a status uzytkownika (planowane/odwiedzone/unikane) pozostaje prywatny.
 
+Wszystkie ponizsze importy wymagaja dokladnie jednego administratora w tabeli `users`. Nowe obiekty otrzymuja go jako wlasciciela; import nie tworzy osobnego konta technicznego i nie zmienia wlasciciela istniejacych rekordow. Brak lub wiecej niz jeden administrator powoduje blad. Nie uruchamiaj starszych kopii tych skryptow: tworzyly konto techniczne i mogly zmienic adres istniejacego administratora po dodaniu ograniczenia jednego administratora.
+
 ### Import dworow przez phpMyAdmin
 
 `data/wikidata-polish-manors.json` zawiera 2794 obiekty w Polsce sklasyfikowane w Wikidata jako polskie dwory (klasa `Q16974307`) lub jej podklasy; 387 rekordow ma polski opis. Aby je dodac, w phpMyAdmin wybierz baze Zwiedzaka, otworz **Import**, wybierz `database/import-wikidata-manors.sql` i uruchom import. Nie trzeba ponownie importowac schematu ani zamkow. Skrypt jest powtarzalny, zapisuje obiekty jako publiczne w kategorii `dwor`, zachowuje QID/licencje Wikidata i pomija bliskie duplikaty o tej samej znormalizowanej nazwie.
@@ -512,6 +520,14 @@ Czeski katalog otwartych danych udostepnia krajowy plik [Kulturni pamatky NPÚ](
 
 Zrodla uzytego zestawu: [Wikidata](https://www.wikidata.org/) (CC0 1.0), pobrane zapytaniem SPARQL przez [QLever](https://qlever.cs.uni-freiburg.de/api/wikidata).
 
+### Import wloskich zamkow i palacow przez phpMyAdmin
+
+`data/wikidata-italian-castles-palaces.json` zawiera 12 734 obiekty: 4061 zamkow i 8673 palace. Dane pochodza z [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access) (CC0), pobrane 2 grudnia 2026 przez [QLever](https://qlever.dev/api/wikidata) i [Wikidata Query Service](https://query.wikidata.org/). Zestaw obejmuje elementy z krajem Wlochy (`Q38`), wspolrzednymi oraz klasa zamku (`Q23413`) lub palacu (`Q16560`) albo ich podklasa. Dodatkowo obejmuje obiekty oznaczone jako zabytki, ktorych wloska nazwa zaczyna sie od `Castel`, `Castello` lub `Palazzo`, aby uwzglednic m.in. zabytki opisane w Wikidata jako muzea. Nazwy sa przede wszystkim wloskie, a dostepne krotkie opisy polskie lub wloskie. Zdjec nie importowano.
+
+Zrob kopie bazy i w phpMyAdmin wybierz baze Zwiedzaka. W zakladce **Import** wskaz `database/import-wikidata-italian-castles-palaces.sql` (ok. 3 MB). Wymagane sa aktualny schemat i migracje pochodzenia danych; nie importuj ponownie schematu. Skrypt tworzy kategorie `palac`, jesli jeszcze nie istnieje. Dodaje publiczne obiekty; nie nadpisuje istniejacych rekordow o tym samym Wikidata QID ani zmian uzytkownikow. Wczesniej istniejace publiczne miejsca o tej samej znormalizowanej nazwie w przyblizonym obszarze 100 m sa pomijane. Takie podobienstwo moze oznaczac zarowno duplikat, jak i dwa pobliskie miejsca; zbiory pomijaja tez podobne wpisy wewnatrz migawki. Ponowny import nie tworzy duplikatow QID. Nie uruchamiaj rownolegle kilku importow.
+
+To niekompletna, automatyczna migawka; szczegolnie wyszukiwanie po nazwie moze obejmowac niewlasciwie sklasyfikowane obiekty lub pominac inne. Klasyfikacje i wspolrzedne nalezy zweryfikowac; polozenie zapisano jako przyblizone. Wymagany `P17` i filtr geograficzny nie gwarantuja pelnego ani idealnie dokladnego wykazu Wloch.
+
 Import lokalny (powtarzalny, bez tworzenia duplikatow):
 
 ```powershell
@@ -519,7 +535,7 @@ docker compose run --rm --no-deps api-php php -l php/bin/import-wikidata-castles
 docker compose run --rm --no-deps api-php php php/bin/import-wikidata-castles.php
 ```
 
-Import zamkow przez phpMyAdmin: wybierz docelowa baze, otworz zakladke **Import**, wskaż plik `database/import-wikidata-castles.sql` i rozpocznij import. Na nowej bazie najpierw zaimportuj `database/schema-hosting.sql`. Jesli tabele juz istnieja ze starszej wersji, najpierw wykonaj brakujace migracje z `database/migrations/` — obie sa potrzebne do aktualnych pol statusu wizyty i pochodzenia danych. Import dodaje publiczne i zatwierdzone rekordy, zachowuje identyfikatory Wikidata/licencje, pomija bliskie duplikaty o tej samej nazwie i mozna go powtarzac. Tworzy techniczne konto wlasciciela `open-data-import@zwiedzak.invalid` z nieznanym haslem.
+Import zamkow przez phpMyAdmin: wybierz docelowa baze, otworz zakladke **Import**, wskaż plik `database/import-wikidata-castles.sql` i rozpocznij import. Na nowej bazie najpierw zaimportuj `database/schema-hosting.sql`. Jesli tabele juz istnieja ze starszej wersji, najpierw wykonaj brakujace migracje z `database/migrations/` — obie sa potrzebne do aktualnych pol statusu wizyty i pochodzenia danych. Import dodaje publiczne i zatwierdzone rekordy, zachowuje identyfikatory Wikidata/licencje, pomija bliskie duplikaty o tej samej nazwie i mozna go powtarzac.
 
 Zrodlo: [Wikidata](https://www.wikidata.org/) (CC0 1.0), przez [QLever SPARQL](https://qlever.cs.uni-freiburg.de/api/wikidata). Import obejmuje elementy z polskimi nazwami i wspolrzednymi geograficznymi sklasyfikowane jako zamki lub podklasy zamkow. To nie jest kompletna urzedowa ewidencja zabytkow.
 
@@ -527,11 +543,13 @@ Status wizyty jest osobisty i nie zmienia widoku innych uzytkownikow. Endpoint `
 
 Jesli lokalna baza lub hosting ma juz utworzone tabele, wykonaj jednorazowo odpowiednie migracje z `database/migrations/` przed importem danych. Dla cPanel importuj pliki migracji i plik importu danych w phpMyAdmin; dla lokalnego Dockera uzyj `docker compose exec -T db mysql -u root -p"<haslo-root>" zwiedzak < database/migrations/<plik>.sql`.
 
-Aby nadac administratora, wykonaj w bazie:
+Aby nadac uprawnienia istniejacemu uzytkownikowi, upewnij sie, ze nie ma innego administratora, a nastepnie wykonaj w bazie:
 
 ```sql
 UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
 ```
+
+Sprawdz, czy zapytanie zmienilo jeden wiersz; jesli konto nie istnieje, nalezy je najpierw zarejestrowac. Rola `admin` zachowuje wszystkie uprawnienia zwyklego uzytkownika.
 
 ## Zdjecia i lokalizacja
 

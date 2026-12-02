@@ -70,6 +70,15 @@ final class Api
             if ($method === 'POST' && $path === '/api/v1/groups') {
                 $this->createGroup($body);
             }
+            if (preg_match('#^/api/v1/groups/([^/]+)/contents$#', $path, $match) === 1 && $method === 'GET') {
+                $this->groupContents($match[1]);
+            }
+            if (preg_match('#^/api/v1/groups/([^/]+)/clear$#', $path, $match) === 1 && $method === 'POST') {
+                $this->clearGroup($match[1]);
+            }
+            if (preg_match('#^/api/v1/groups/([^/]+)$#', $path, $match) === 1 && $method === 'DELETE') {
+                $this->deleteGroup($match[1]);
+            }
             if (preg_match('#^/api/v1/groups/([^/]+)/members$#', $path, $match) === 1 && $method === 'GET') {
                 $this->groupMembers($match[1]);
             }
@@ -90,6 +99,21 @@ final class Api
             }
             if ($method === 'GET' && $path === '/api/v1/categories') {
                 $this->listCategories();
+            }
+            if ($method === 'GET' && $path === '/api/v1/me') {
+                $claims = $this->requireAuth();
+                $this->respond(200, ['role' => $this->currentRole($claims)]);
+            }
+            if ($method === 'POST' && $path === '/api/v1/admin/categories') {
+                $this->createCategory($body);
+            }
+            if (preg_match('#^/api/v1/admin/categories/([^/]+)$#', $path, $match) === 1) {
+                if ($method === 'PATCH') {
+                    $this->renameCategory(rawurldecode($match[1]), $body);
+                }
+                if ($method === 'DELETE') {
+                    $this->deleteCategory(rawurldecode($match[1]));
+                }
             }
             if ($method === 'GET' && $path === '/api/v1/places/search') {
                 $this->searchPlaces();
@@ -178,8 +202,15 @@ final class Api
             if (!$lock->fetch()) {
                 throw new ApiException(401, ['error' => 'INVALID_OR_EXPIRED_TOKEN']);
             }
-            $this->db->prepare('INSERT INTO travel_groups (id, owner_id, name) VALUES (?, ?, ?)')
-                ->execute([$id, $user, trim($name)]);
+            try {
+                $this->db->prepare('INSERT INTO travel_groups (id, owner_id, name) VALUES (?, ?, ?)')
+                    ->execute([$id, $user, trim($name)]);
+            } catch (PDOException $error) {
+                if (($error->errorInfo[1] ?? null) === 1062) {
+                    throw new ApiException(409, ['error' => 'GROUP_NAME_TAKEN']);
+                }
+                throw $error;
+            }
             $this->db->prepare('INSERT INTO group_members (group_id, user_id) VALUES (?, ?)')
                 ->execute([$id, $user]);
             $migrated = $this->db->prepare('SELECT group_id FROM group_legacy_migrations WHERE user_id = ?');
@@ -214,6 +245,112 @@ final class Api
             throw $error;
         }
         $this->respond(201, ['id' => $id, 'name' => trim($name), 'isOwner' => true]);
+    }
+
+    private function groupContentCounts(string $groupId, string $owner): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT
+                (SELECT COUNT(*) FROM group_members WHERE group_id = ? AND user_id <> ?) AS members,
+                (SELECT COUNT(*) FROM group_places WHERE group_id = ?) AS places,
+                (SELECT COUNT(*) FROM group_images WHERE group_id = ?) AS images,
+                (SELECT COUNT(*) FROM group_invitations
+                  WHERE group_id = ? AND used_at IS NULL AND expires_at > UTC_TIMESTAMP()) AS invitations'
+        );
+        $statement->execute([$groupId, $owner, $groupId, $groupId, $groupId]);
+        $counts = array_map('intval', $statement->fetch());
+        $counts['hasData'] = array_sum($counts) > 0;
+        return $counts;
+    }
+
+    private function groupContents(string $groupId): never
+    {
+        $user = $this->requireAuth()['sub'];
+        $this->requireGroupOwner($groupId, $user);
+        $this->respond(200, $this->groupContentCounts($groupId, $user));
+    }
+
+    private function clearGroup(string $groupId): never
+    {
+        $this->changeGroup($groupId, false);
+    }
+
+    private function deleteGroup(string $groupId): never
+    {
+        $this->changeGroup($groupId, true);
+    }
+
+    private function changeGroup(string $groupId, bool $delete): never
+    {
+        $user = $this->requireAuth()['sub'];
+        $confirm = $_GET['confirmNonEmpty'] ?? 'false';
+        if ($delete && !in_array($confirm, ['true', 'false'], true)) {
+            $this->invalidRequest(['confirmNonEmpty' => 'Podaj true albo false.']);
+        }
+        $this->db->beginTransaction();
+        try {
+            $this->lockGroup($groupId);
+            $this->requireGroupOwner($groupId, $user);
+            if ($delete && $confirm !== 'true' && $this->groupContentCounts($groupId, $user)['hasData']) {
+                throw new ApiException(409, ['error' => 'GROUP_NOT_EMPTY']);
+            }
+            $filter = $delete ? '' : ' AND (i.added_by <> ? OR NOT EXISTS
+                (SELECT 1 FROM user_places up WHERE up.user_id = ? AND up.place_id = i.place_id))';
+            $params = $delete ? [$groupId] : [$groupId, $user, $user];
+            $images = $this->db->prepare(
+                'SELECT i.id, i.added_by, i.image_url FROM place_images i
+                 JOIN group_images gi ON gi.image_id = i.id WHERE gi.group_id = ?' . $filter . ' FOR UPDATE'
+            );
+            $images->execute($params);
+            $removedImages = $images->fetchAll();
+            $removeImages = $this->db->prepare(
+                'DELETE i FROM place_images i JOIN group_images gi ON gi.image_id = i.id
+                 WHERE gi.group_id = ?' . $filter
+            );
+            $removeImages->execute($params);
+            if ($delete) {
+                $this->db->prepare('DELETE FROM travel_groups WHERE id = ?')->execute([$groupId]);
+            } else {
+                $this->db->prepare(
+                    'DELETE gp FROM group_places gp WHERE gp.group_id = ? AND NOT EXISTS
+                      (SELECT 1 FROM user_places up WHERE up.user_id = ? AND up.place_id = gp.place_id)'
+                )->execute([$groupId, $user]);
+                $this->db->prepare('DELETE FROM group_members WHERE group_id = ? AND user_id <> ?')
+                    ->execute([$groupId, $user]);
+                $this->db->prepare('DELETE FROM group_invitations WHERE group_id = ?')->execute([$groupId]);
+            }
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+        $failed = false;
+        foreach ($removedImages as $image) {
+            if ($image['image_url'] !== 'local:' . $image['id']) {
+                continue;
+            }
+            $paths = [
+                $this->userImageDirectory($image['added_by']) . DIRECTORY_SEPARATOR . $image['id'],
+                dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . $image['id'],
+            ];
+            foreach ($paths as $path) {
+                if (is_file($path) && !unlink($path)) {
+                    error_log('Could not remove group image: ' . $path);
+                    $failed = true;
+                }
+            }
+        }
+        if ($failed) {
+            throw new ApiException(500, ['error' => 'GROUP_IMAGE_CLEANUP_FAILED', 'groupDeleted' => $delete]);
+        }
+        if ($delete) {
+            http_response_code(204);
+            header('Cache-Control: no-store');
+            exit;
+        }
+        $this->respond(200, ['cleared' => true]);
     }
 
     private function groupMembers(string $groupId): never
@@ -366,6 +503,12 @@ final class Api
             throw new ApiException(403, ['error' => 'GROUP_OWNER_REQUIRED']);
         }
         return $group;
+    }
+
+    private function lockGroup(string $groupId): void
+    {
+        $statement = $this->db->prepare('SELECT id FROM travel_groups WHERE id = ? FOR UPDATE');
+        $statement->execute([$groupId]);
     }
 
     private function activeGroup(?array $claims, bool $required = false): ?string
@@ -1003,6 +1146,77 @@ final class Api
         $this->respond(200, ['items' => $statement->fetchAll()]);
     }
 
+    private function currentRole(array $claims): string
+    {
+        $statement = $this->db->prepare('SELECT role FROM users WHERE id = ?');
+        $statement->execute([$claims['sub']]);
+        $role = $statement->fetchColumn();
+        if ($role === false) {
+            throw new ApiException(401, ['error' => 'UNAUTHORIZED']);
+        }
+        return $role;
+    }
+
+    private function requireAdmin(): void
+    {
+        if ($this->currentRole($this->requireAuth()) !== 'admin') {
+            throw new ApiException(403, ['error' => 'ADMIN_REQUIRED']);
+        }
+    }
+
+    private function categoryName(array $body): string
+    {
+        $name = $body['name'] ?? null;
+        if (array_diff(array_keys($body), ['name']) !== [] || !is_string($name) ||
+            ($name = trim($name)) === '' || $this->characterLength($name) > 150) {
+            $this->invalidRequest(['name' => 'Podaj nazwę kategorii o długości do 150 znaków.']);
+        }
+        return $name;
+    }
+
+    private function createCategory(array $body): never
+    {
+        $this->requireAdmin();
+        $name = $this->categoryName($body);
+        $code = 'cat_' . $this->uuid();
+        $this->db->prepare('INSERT INTO place_categories (code, name) VALUES (?, ?)')->execute([$code, $name]);
+        $this->respond(201, ['code' => $code, 'name' => $name]);
+    }
+
+    private function renameCategory(string $code, array $body): never
+    {
+        $this->requireAdmin();
+        $name = $this->categoryName($body);
+        $statement = $this->db->prepare('UPDATE place_categories SET name = ? WHERE code = ?');
+        $statement->execute([$name, $code]);
+        if ($statement->rowCount() === 0) {
+            $check = $this->db->prepare('SELECT code FROM place_categories WHERE code = ?');
+            $check->execute([$code]);
+            if (!$check->fetch()) {
+                throw new ApiException(404, ['error' => 'CATEGORY_NOT_FOUND']);
+            }
+        }
+        $this->respond(200, ['code' => $code, 'name' => $name]);
+    }
+
+    private function deleteCategory(string $code): never
+    {
+        $this->requireAdmin();
+        try {
+            $statement = $this->db->prepare('DELETE FROM place_categories WHERE code = ?');
+            $statement->execute([$code]);
+        } catch (PDOException $error) {
+            if (($error->errorInfo[1] ?? null) === 1451) {
+                throw new ApiException(409, ['error' => 'CATEGORY_IN_USE']);
+            }
+            throw $error;
+        }
+        if ($statement->rowCount() === 0) {
+            throw new ApiException(404, ['error' => 'CATEGORY_NOT_FOUND']);
+        }
+        $this->respond(200, ['status' => 'deleted']);
+    }
+
     private function createPlace(array $body): never
     {
         $claims = $this->requireAuth();
@@ -1035,6 +1249,9 @@ final class Api
         $lastVisitedAt = null;
         $this->db->beginTransaction();
         try {
+            $this->lockGroup($groupId);
+            $this->requireGroup($groupId, $claims['sub']);
+            $this->lockCategory($data['category']);
             $statement = $this->db->prepare(
                 'INSERT INTO places
                     (id, owner_id, name, normalized_name, description, address, category,
@@ -1098,6 +1315,11 @@ final class Api
         if (!is_string($category) || ($category = trim($category)) === '' || $this->characterLength($category) < 2 || $this->characterLength($category) > 64) {
             $this->invalidRequest(['category' => 'Kategoria musi mieć od 2 do 64 znaków.']);
         }
+        $categoryCheck = $this->db->prepare('SELECT code FROM place_categories WHERE code = ?');
+        $categoryCheck->execute([$category]);
+        if (!$categoryCheck->fetch()) {
+            $this->invalidRequest(['category' => 'Wybierz istniejącą kategorię.']);
+        }
         if (!is_numeric($latitude) || !is_numeric($longitude) || (float) $latitude < -90 || (float) $latitude > 90 || (float) $longitude < -180 || (float) $longitude > 180) {
             $this->invalidRequest(['coordinates' => 'Podaj poprawne współrzędne GPS.']);
         }
@@ -1120,6 +1342,15 @@ final class Api
             'hasAccommodation' => $hasAccommodation,
             'hasFood' => $hasFood,
         ];
+    }
+
+    private function lockCategory(string $code): void
+    {
+        $statement = $this->db->prepare('SELECT code FROM place_categories WHERE code = ? LOCK IN SHARE MODE');
+        $statement->execute([$code]);
+        if (!$statement->fetch()) {
+            $this->invalidRequest(['category' => 'Wybierz istniejącą kategorię.']);
+        }
     }
 
     private function editPlace(string $placeId, array $body): never
@@ -1147,6 +1378,8 @@ final class Api
 
         $this->db->beginTransaction();
         try {
+            $this->lockGroup($groupId);
+            $this->requireGroup($groupId, $claims['sub']);
             $statement = $this->db->prepare(
                 "SELECT p.owner_id, p.visibility, p.status, " . self::PERSONAL_FIELDS_SQL . "
                    FROM places p
@@ -1194,6 +1427,9 @@ final class Api
                     'hasFood' => (bool) $place['hasFood'],
                 ];
                 $data = $this->validatePlaceData(array_replace($existing, $changes));
+                if (array_key_exists('category', $changes)) {
+                    $this->lockCategory($data['category']);
+                }
                 if (array_key_exists('description', $changes)) {
                     $this->db->prepare(
                         'UPDATE group_places SET description = ?, has_description = 1
@@ -1423,6 +1659,8 @@ final class Api
         }
         try {
             $this->db->beginTransaction();
+            $this->lockGroup($groupId);
+            $this->requireGroup($groupId, $userId);
             $this->db->prepare("INSERT INTO user_places (user_id, place_id, status) VALUES (?, ?, 'planned')
                 ON DUPLICATE KEY UPDATE user_id = user_id")->execute([$userId, $placeId]);
             $statement = $this->db->prepare(
@@ -1515,10 +1753,7 @@ final class Api
 
     private function reviewPlace(string $placeId, array $body): never
     {
-        $claims = $this->requireAuth();
-        if ($claims['role'] !== 'admin') {
-            throw new ApiException(403, ['error' => 'ADMIN_REQUIRED']);
-        }
+        $this->requireAdmin();
         $status = $body['status'] ?? null;
         if (!in_array($status, ['approved', 'rejected'], true)) {
             $this->invalidRequest(['status' => 'Dozwolone wartości to approved lub rejected.']);

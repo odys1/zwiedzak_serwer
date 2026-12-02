@@ -25,23 +25,11 @@ try {
     $db = Database::connect($config);
     $db->beginTransaction();
 
-    $systemEmail = 'open-data-import@zwiedzak.invalid';
-    $findSystemUser = $db->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
-    $findSystemUser->execute([$systemEmail]);
-    $systemUserId = $findSystemUser->fetchColumn();
-
-    if (!is_string($systemUserId)) {
-        $systemUserId = generateUuidV4();
-        $createSystemUser = $db->prepare(
-            'INSERT INTO users (id, email, password_hash, role) VALUES (?, ?, ?, ?)'
-        );
-        $createSystemUser->execute([
-            $systemUserId,
-            $systemEmail,
-            password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT),
-            'admin',
-        ]);
+    $administrators = $db->query("SELECT id FROM users WHERE role = 'admin' LIMIT 2")->fetchAll(PDO::FETCH_COLUMN);
+    if (count($administrators) !== 1) {
+        throw new RuntimeException('Import wymaga dokladnie jednego administratora.');
     }
+    $systemUserId = $administrators[0];
 
     $selectBySource = $db->prepare(
         'SELECT id FROM places WHERE source_name = ? AND source_id = ? LIMIT 1'

@@ -44,29 +44,34 @@ $owner = substr($unique, 0, 8) . '-' . substr($unique, 8, 4) . '-' . substr($uni
     . substr($unique, 16, 4) . '-' . substr($unique, 20, 12);
 $code = 'category_test_' . $unique;
 $legacyCode = 'legacy_test_' . $unique;
+$historicalCode = 'history_test_' . $unique;
 $token = Jwt::issue($owner, 'user', $config['jwt_secret']);
+$adminId = $db->query('SELECT UUID()')->fetchColumn();
+$adminToken = Jwt::issue($adminId, 'user', $config['jwt_secret']);
+$formerAdminToken = Jwt::issue($adminId, 'admin', $config['jwt_secret']);
+$forgedRoleToken = Jwt::issue($owner, 'admin', $config['jwt_secret']);
 $group = null;
+$newCode = null;
 
 try {
     $insertUser = $db->prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)');
     $insertUser->execute([$owner, $owner . '@example.invalid', 'test']);
+    $db->prepare("INSERT INTO users (id, email, password_hash, role) VALUES (?, ?, ?, 'admin')")
+        ->execute([$adminId, $adminId . '@example.invalid', 'test']);
+    try {
+        $db->prepare("UPDATE users SET role = 'admin' WHERE id = ?")->execute([$owner]);
+        throw new RuntimeException('A second administrator was accepted.');
+    } catch (PDOException $error) {
+        if (($error->errorInfo[1] ?? null) !== 1062) throw $error;
+    }
     $group = createTestGroup($db, $owner);
     $GLOBALS['testGroups'][$token] = $group;
     $insertPlace = $db->prepare(
         'INSERT INTO places (id, owner_id, name, normalized_name, category, latitude, longitude, visibility, status)
          VALUES (UUID(), ?, ?, ?, ?, 50, 15, ?, ?)'
     );
+    $db->prepare('INSERT INTO place_categories (code, name) VALUES (?, ?)')->execute([$legacyCode, $legacyCode]);
     $insertPlace->execute([$owner, 'Category test', 'category test', $legacyCode, 'private', 'approved']);
-
-    $migration = file_get_contents(__DIR__ . '/../../database/migrations/20261116_add_place_categories.sql');
-    if ($migration === false) {
-        throw new RuntimeException('Category migration not readable.');
-    }
-    foreach (explode(';', $migration) as $statement) {
-        if (trim($statement) !== '') {
-            $db->exec($statement);
-        }
-    }
     $category = $db->prepare('SELECT name FROM place_categories WHERE code = ?');
     $category->execute([$legacyCode]);
     if ($category->fetchColumn() !== $legacyCode) {
@@ -74,11 +79,6 @@ try {
     }
     $rename = $db->prepare('UPDATE place_categories SET name = ? WHERE code = ?');
     $rename->execute(['Własna nazwa', $legacyCode]);
-    foreach (explode(';', $migration) as $statement) {
-        if (trim($statement) !== '') {
-            $db->exec($statement);
-        }
-    }
     $category->execute([$legacyCode]);
     if ($category->fetchColumn() !== 'Własna nazwa') {
         throw new RuntimeException('Repeated migration overwrote a customized category name.');
@@ -112,9 +112,39 @@ try {
         throw new RuntimeException('Selected category did not round-trip.');
     }
     $place['category'] = 'not_in_category_list';
-    expectCategoryStatus(categoryTestRequest('POST', '/api/v1/places', $token, $place), 201);
+    expectCategoryStatus(categoryTestRequest('POST', '/api/v1/places', $token, $place), 400);
+    expectCategoryStatus(categoryTestRequest('PATCH', '/api/v1/places/' . $created['id'], $token, ['category' => 'not_in_category_list']), 400);
     $place['category'] = '';
     expectCategoryStatus(categoryTestRequest('POST', '/api/v1/places', $token, $place), 400);
+
+    expectCategoryStatus(categoryTestRequest('POST', '/api/v1/admin/categories', null, ['name' => 'Test']), 401);
+    expectCategoryStatus(categoryTestRequest('POST', '/api/v1/admin/categories', $adminToken, ['name' => ' ']), 400);
+    expectCategoryStatus(categoryTestRequest('POST', '/api/v1/admin/categories', $forgedRoleToken, ['name' => 'Test']), 403);
+    expectCategoryStatus(categoryTestRequest('PATCH', '/api/v1/admin/categories/' . $code, $token, ['name' => 'Test']), 403);
+    expectCategoryStatus(categoryTestRequest('DELETE', '/api/v1/admin/categories/' . $code, $token), 403);
+    $role = expectCategoryStatus(categoryTestRequest('GET', '/api/v1/me', $adminToken), 200);
+    if ($role['role'] !== 'admin') {
+        throw new RuntimeException('Current database role was not returned.');
+    }
+    $new = expectCategoryStatus(categoryTestRequest('POST', '/api/v1/admin/categories', $adminToken, ['name' => 'Muzeum']), 201);
+    $newCode = $new['code'];
+    expectCategoryStatus(categoryTestRequest('PATCH', '/api/v1/admin/categories/' . $newCode, $adminToken, ['name' => 'Galeria']), 200);
+    $listed = expectCategoryStatus(categoryTestRequest('GET', '/api/v1/categories'), 200);
+    if ((array_column($listed['items'], 'name', 'code')[$newCode] ?? null) !== 'Galeria') {
+        throw new RuntimeException('Renamed category was not visible globally.');
+    }
+    expectCategoryStatus(categoryTestRequest('DELETE', '/api/v1/admin/categories/' . $code, $adminToken), 409);
+    expectCategoryStatus(categoryTestRequest('DELETE', '/api/v1/admin/categories/' . $legacyCode, $adminToken), 409);
+    $insertCategory->execute([$historicalCode, 'Dawna kategoria']);
+    $db->prepare("INSERT INTO place_personal_data
+        (user_id, place_id, name, category, latitude, longitude, has_accommodation, has_food)
+        VALUES (?, ?, 'Dawne dane', ?, 50, 15, 0, 0)")
+        ->execute([$owner, $created['id'], $historicalCode]);
+    expectCategoryStatus(categoryTestRequest('DELETE', '/api/v1/admin/categories/' . $historicalCode, $adminToken), 409);
+    expectCategoryStatus(categoryTestRequest('DELETE', '/api/v1/admin/categories/' . $newCode, $adminToken), 200);
+    expectCategoryStatus(categoryTestRequest('DELETE', '/api/v1/admin/categories/' . $newCode, $adminToken), 404);
+    $db->prepare("UPDATE users SET role = 'user' WHERE id = ?")->execute([$adminId]);
+    expectCategoryStatus(categoryTestRequest('POST', '/api/v1/admin/categories', $formerAdminToken, ['name' => 'Test']), 403);
     echo "Category integration tests passed.\n";
 } finally {
     deleteTestGroup($db, $group);
@@ -122,6 +152,7 @@ try {
     $deletePlaces->execute([$owner]);
     $deleteUser = $db->prepare('DELETE FROM users WHERE id = ?');
     $deleteUser->execute([$owner]);
-    $deleteCategories = $db->prepare('DELETE FROM place_categories WHERE code IN (?, ?)');
-    $deleteCategories->execute([$code, $legacyCode]);
+    $deleteUser->execute([$adminId]);
+    $deleteCategories = $db->prepare('DELETE FROM place_categories WHERE code IN (?, ?, ?, ?)');
+    $deleteCategories->execute([$code, $legacyCode, $historicalCode, $newCode]);
 }

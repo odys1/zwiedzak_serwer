@@ -82,8 +82,8 @@ try {
         'INSERT INTO places (id, owner_id, name, normalized_name, category, latitude, longitude, visibility, status)
          VALUES (?, ?, ?, ?, ?, 50, 15, ?, ?)'
     );
-    $insertPlace->execute([$privatePlace, $owner, 'Image test', 'image test', 'test', 'private', 'approved']);
-    $insertPlace->execute([$publicPlace, $owner, 'Image test', 'image test', 'test', 'public', 'approved']);
+    $insertPlace->execute([$privatePlace, $owner, 'Image test', 'image test', 'zamek', 'private', 'approved']);
+    $insertPlace->execute([$publicPlace, $owner, 'Image test', 'image test', 'zamek', 'public', 'approved']);
 
     foreach (['public'] as $visibility) {
         $placeBody = json_encode([

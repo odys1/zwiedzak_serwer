@@ -64,6 +64,7 @@ $tokens = [
     'outsider' => Jwt::issue($outsider, 'user', $config['jwt_secret']),
 ];
 $uploadedId = null;
+$bobImageId = null;
 try {
     $insertUser = $db->prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)');
     foreach ([$alice, $bob, $outsider] as $user) {
@@ -167,6 +168,64 @@ try {
     groupExpect(groupRequest('DELETE', "/api/v1/groups/$groupA/members/$bob", $tokens['alice']), 200);
     groupCheck(groupRequest('GET', $image['imageUrl'], $tokens['bob'], $groupA)[0] === 403, 'Removed member can still access group photo.');
     groupExpect(groupRequest('GET', "/api/v1/places/$place", $tokens['bob'], $groupA), 403);
+
+    $duplicate = groupExpect(groupRequest('POST', '/api/v1/groups', $tokens['outsider'], body: ['name' => ' a ']), 409);
+    groupCheck($duplicate['error'] === 'GROUP_NAME_TAKEN', 'Group names must be globally unique.');
+    $emptyGroup = groupExpect(groupRequest('POST', '/api/v1/groups', $tokens['outsider'], body: ['name' => 'Empty']), 201)['id'];
+    $empty = groupExpect(groupRequest('GET', "/api/v1/groups/$emptyGroup/contents", $tokens['outsider']), 200);
+    groupCheck(!$empty['hasData'] && $empty['members'] === 0, 'Owner alone must not make a group nonempty.');
+    groupExpect(groupRequest('GET', "/api/v1/groups/$emptyGroup/contents"), 401);
+    $pending = groupExpect(groupRequest('POST', "/api/v1/groups/$emptyGroup/invitations", $tokens['outsider']), 201);
+    $pendingToken = substr($pending['link'], strlen('zwiedzak://invite/'));
+    $empty = groupExpect(groupRequest('GET', "/api/v1/groups/$emptyGroup/contents", $tokens['outsider']), 200);
+    groupCheck($empty['hasData'] && $empty['invitations'] === 1, 'A pending invitation must make a group nonempty.');
+    groupExpect(groupRequest('DELETE', "/api/v1/groups/$emptyGroup", $tokens['outsider']), 409);
+    groupExpect(groupRequest('POST', "/api/v1/groups/$emptyGroup/clear", $tokens['outsider']), 200);
+    groupExpect(groupRequest('POST', '/api/v1/group-invitations/accept', $tokens['bob'], body: ['token' => $pendingToken]), 404);
+    groupCheck(groupRequest('DELETE', "/api/v1/groups/$emptyGroup", $tokens['outsider'])[0] === 204, 'Empty group deletion failed.');
+    groupExpect(groupRequest('GET', "/api/v1/groups/$groupA/contents", $tokens['bob']), 403);
+    groupExpect(groupRequest('POST', "/api/v1/groups/$groupA/clear", $tokens['bob']), 403);
+    groupExpect(groupRequest('DELETE', "/api/v1/groups/$groupA?confirmNonEmpty=true", $tokens['bob']), 403);
+
+    $invite = groupExpect(groupRequest('POST', "/api/v1/groups/$groupA/invitations", $tokens['alice']), 201);
+    $token = substr($invite['link'], strlen('zwiedzak://invite/'));
+    groupExpect(groupRequest('POST', '/api/v1/group-invitations/accept', $tokens['bob'], body: ['token' => $token]), 200);
+    $unusedInvite = groupExpect(groupRequest('POST', "/api/v1/groups/$groupA/invitations", $tokens['alice']), 201);
+    $unusedToken = substr($unusedInvite['link'], strlen('zwiedzak://invite/'));
+    $bobImage = groupExpect(groupRequest('POST', "/api/v1/places/$place/images", $tokens['bob'], $groupA, raw: $multipart, type: 'multipart/form-data; boundary=' . $boundary), 201);
+    $bobImageId = $bobImage['id'];
+    $contents = groupExpect(groupRequest('GET', "/api/v1/groups/$groupA/contents", $tokens['alice']), 200);
+    groupCheck($contents['hasData'] && $contents['members'] === 1 && $contents['images'] === 2 && $contents['invitations'] === 1,
+        'Group content counts are incorrect.');
+    groupExpect(groupRequest('DELETE', "/api/v1/groups/$groupA", $tokens['alice']), 409);
+    groupExpect(groupRequest('POST', "/api/v1/groups/$groupA/clear", $tokens['alice']), 200);
+    groupExpect(groupRequest('GET', "/api/v1/groups/$groupA/members", $tokens['bob']), 403);
+    groupExpect(groupRequest('POST', '/api/v1/group-invitations/accept', $tokens['bob'], body: ['token' => $unusedToken]), 404);
+    $details = groupExpect(groupRequest('GET', "/api/v1/places/$place", $tokens['alice'], $groupA), 200);
+    groupCheck($details['description'] === 'Nowszy opis' && count($details['images']) === 1 && $details['images'][0]['id'] === $uploadedId,
+        'Clearing did not preserve the owner’s place, description and photo.');
+    $check->execute([$groupA, $recentPlace]);
+    groupCheck((int) $check->fetchColumn() === 0, 'Clearing retained a place outside the owner’s personal list.');
+    $bobPath = $root . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'images'
+        . DIRECTORY_SEPARATOR . $bob . DIRECTORY_SEPARATOR . $bobImageId;
+    groupCheck(!is_file($bobPath), 'Clearing did not remove the other member’s photo file.');
+    groupCheck(groupRequest('DELETE', "/api/v1/groups/$groupA?confirmNonEmpty=true", $tokens['alice'])[0] === 204,
+        'Confirmed deletion failed.');
+    $ownerPath = $root . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'images'
+        . DIRECTORY_SEPARATOR . $alice . DIRECTORY_SEPARATOR . $uploadedId;
+    groupCheck(!is_file($ownerPath), 'Deleting the group did not remove the owner’s photo file.');
+    $publicDetails = groupExpect(groupRequest('GET', "/api/v1/places/$place"), 200);
+    groupCheck($publicDetails['id'] === $place, 'Deletion removed a public place.');
+    $otherGroupDetails = groupExpect(groupRequest('GET', "/api/v1/places/$oldPlace", $tokens['bob'], $groupB), 200);
+    groupCheck($otherGroupDetails['description'] === 'Dawny opis Boba', 'Deletion changed another group.');
+    $history = groupExpect(groupRequest('GET', "/api/v1/places/$place/visits", $tokens['alice']), 200);
+    groupCheck(count($history['items']) > 0, 'Deletion removed personal visit history.');
+    $userCheck = $db->prepare('SELECT COUNT(*) FROM users WHERE id IN (?, ?)');
+    $userCheck->execute([$alice, $bob]);
+    groupCheck((int) $userCheck->fetchColumn() === 2, 'Deletion removed a user account.');
+    $newGroup = groupExpect(groupRequest('POST', '/api/v1/groups', $tokens['alice'], body: ['name' => 'A']), 201)['id'];
+    $check->execute([$newGroup, $oldPlace]);
+    groupCheck((int) $check->fetchColumn() === 0, 'Deleting a group must not reimport legacy data.');
     echo "Group integration tests passed.\n";
 } finally {
     foreach ([$alice, $bob, $outsider] as $user) {
@@ -181,6 +240,13 @@ try {
             . DIRECTORY_SEPARATOR . $alice . DIRECTORY_SEPARATOR . $uploadedId;
         if (is_file($imagePath) && !unlink($imagePath)) {
             throw new RuntimeException('Could not remove test image.');
+        }
+        if ($bobImageId !== null) {
+            $imagePath = $root . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'images'
+                . DIRECTORY_SEPARATOR . $bob . DIRECTORY_SEPARATOR . $bobImageId;
+            if (is_file($imagePath) && !unlink($imagePath)) {
+                throw new RuntimeException('Could not remove test image.');
+            }
         }
     }
 }

@@ -3,6 +3,8 @@ CREATE TABLE users (
   email VARCHAR(254) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
+  admin_slot TINYINT GENERATED ALWAYS AS (CASE WHEN role = 'admin' THEN 1 ELSE NULL END) STORED,
+  UNIQUE KEY uq_single_admin (admin_slot),
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -55,6 +57,7 @@ CREATE TABLE places (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_places_owner FOREIGN KEY (owner_id) REFERENCES users(id),
+  CONSTRAINT fk_places_category FOREIGN KEY (category) REFERENCES place_categories(code),
   INDEX idx_places_nearby (visibility, status, latitude, longitude),
   INDEX idx_places_owner (owner_id, created_at),
   INDEX idx_places_name (normalized_name),
@@ -97,7 +100,8 @@ CREATE TABLE place_personal_data (
   has_food BOOLEAN NOT NULL,
   PRIMARY KEY (user_id, place_id),
   CONSTRAINT fk_personal_user_place FOREIGN KEY (user_id, place_id)
-    REFERENCES user_places(user_id, place_id) ON DELETE CASCADE
+    REFERENCES user_places(user_id, place_id) ON DELETE CASCADE,
+  CONSTRAINT fk_personal_category FOREIGN KEY (category) REFERENCES place_categories(code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE place_visits (
@@ -127,6 +131,7 @@ CREATE TABLE travel_groups (
   owner_id CHAR(36) NOT NULL,
   name VARCHAR(150) NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_travel_groups_name (name),
   CONSTRAINT fk_travel_groups_owner FOREIGN KEY (owner_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -150,9 +155,9 @@ CREATE TABLE group_invitations (
 
 CREATE TABLE group_legacy_migrations (
   user_id CHAR(36) NOT NULL PRIMARY KEY,
-  group_id CHAR(36) NOT NULL,
+  group_id CHAR(36) NULL,
   CONSTRAINT fk_group_legacy_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  CONSTRAINT fk_group_legacy_group FOREIGN KEY (group_id) REFERENCES travel_groups(id)
+  CONSTRAINT fk_group_legacy_group FOREIGN KEY (group_id) REFERENCES travel_groups(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE group_legacy_places (

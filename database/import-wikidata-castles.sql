@@ -3,8 +3,12 @@
 -- Istniejaca baza musi miec zastosowane migracje 20261111 i 20261112.
 -- Plik mozna uruchamiac ponownie; zrodla Wikidata sa aktualizowane po QID.
 START TRANSACTION;
-INSERT INTO users (id, email, password_hash, role) VALUES (UUID(), 'open-data-import@zwiedzak.invalid', CONVERT(X'243279243130247a47744a534358394957693945774564445669366b75574777452e797761416f46564a52696c466274526b4658636d6977424b7a65' USING utf8mb4), 'admin') ON DUPLICATE KEY UPDATE email = VALUES(email);
-SET @zwiedzak_import_owner_id := (SELECT id FROM users WHERE email = 'open-data-import@zwiedzak.invalid' LIMIT 1);
+-- Import wymaga dokladnie jednego administratora; blad NULL oznacza brak lub nadmiar administratorow.
+SET @zwiedzak_import_owner_id := (SELECT MIN(id) FROM users WHERE role = 'admin' HAVING COUNT(*) = 1);
+DROP TEMPORARY TABLE IF EXISTS tmp_zwiedzak_import_owner;
+CREATE TEMPORARY TABLE tmp_zwiedzak_import_owner (id CHAR(36) NOT NULL);
+INSERT INTO tmp_zwiedzak_import_owner (id) VALUES (@zwiedzak_import_owner_id);
+DROP TEMPORARY TABLE tmp_zwiedzak_import_owner;
 CREATE TEMPORARY TABLE tmp_wikidata_castles (
   source_id VARCHAR(64) NOT NULL PRIMARY KEY,
   source_url VARCHAR(2048) NOT NULL,
