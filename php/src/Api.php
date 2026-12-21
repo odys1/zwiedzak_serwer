@@ -139,6 +139,9 @@ final class Api
             if (preg_match('#^/api/v1/images/([0-9a-f-]{36})$#', $path, $match) === 1 && $method === 'GET') {
                 $this->getUploadedImage($match[1]);
             }
+            if (preg_match('#^/api/v1/images/([0-9a-f-]{36})$#', $path, $match) === 1 && $method === 'DELETE') {
+                $this->deleteImage($match[1]);
+            }
             if (preg_match('#^/api/v1/places/([^/]+)/ratings$#', $path, $match) === 1 && $method === 'POST') {
                 $this->ratePlace(rawurldecode($match[1]), $body);
             }
@@ -1087,7 +1090,7 @@ final class Api
         }
 
         $imagesStatement = $this->db->prepare(
-            'SELECT i.id, i.image_url AS imageUrl, i.caption, i.created_at AS createdAt
+            'SELECT i.id, i.added_by, i.image_url AS imageUrl, i.caption, i.created_at AS createdAt
                FROM place_images i JOIN group_images gi ON gi.image_id = i.id
               WHERE i.place_id = ? AND gi.group_id = ? ORDER BY i.created_at, i.id'
         );
@@ -1130,7 +1133,11 @@ final class Api
         $place['lastVisitedAt'] = $lastVisitedAt;
         $place['markerColor'] = $this->markerColor($visitStatus);
         $place['images'] = $imagesStatement->fetchAll();
+        $group = $groupId !== null ? $this->requireGroup($groupId, $claims['sub']) : null;
         foreach ($place['images'] as &$image) {
+            $image['canDelete'] = $claims !== null
+                && ($image['added_by'] === $claims['sub'] || ($group !== null && $group['owner_id'] === $claims['sub']));
+            unset($image['added_by']);
             $image['imageUrl'] = $this->imageUrl($image['imageUrl']);
         }
         unset($image);
@@ -1687,6 +1694,54 @@ final class Api
             'id' => $imageId,
             'imageUrl' => $scriptDirectory . '/api/v1/images/' . $imageId,
         ]);
+    }
+
+    private function deleteImage(string $imageId): never
+    {
+        $claims = $this->requireAuth();
+        $user = $claims['sub'];
+        $groupId = $this->activeGroup($claims, true);
+        $this->db->beginTransaction();
+        try {
+            $this->lockGroup($groupId);
+            $group = $this->requireGroup($groupId, $user);
+            $statement = $this->db->prepare(
+                'SELECT i.id, i.added_by, i.image_url FROM place_images i
+                 JOIN group_images gi ON gi.image_id = i.id
+                 WHERE i.id = ? AND gi.group_id = ? FOR UPDATE'
+            );
+            $statement->execute([$imageId, $groupId]);
+            $image = $statement->fetch();
+            if (!$image) {
+                throw new ApiException(404, ['error' => 'IMAGE_NOT_FOUND']);
+            }
+            if ($image['added_by'] !== $user && $group['owner_id'] !== $user) {
+                throw new ApiException(403, ['error' => 'IMAGE_DELETE_FORBIDDEN']);
+            }
+            $this->db->prepare('DELETE FROM place_images WHERE id = ?')->execute([$imageId]);
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+
+        if ($image['image_url'] === 'local:' . $imageId) {
+            $paths = [
+                $this->userImageDirectory($image['added_by']) . DIRECTORY_SEPARATOR . $imageId,
+                dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . $imageId,
+            ];
+            foreach ($paths as $path) {
+                if (is_file($path) && !unlink($path)) {
+                    error_log('Could not remove deleted image: ' . $path);
+                    throw new ApiException(500, ['error' => 'IMAGE_CLEANUP_FAILED', 'imageDeleted' => true]);
+                }
+            }
+        }
+        http_response_code(204);
+        header('Cache-Control: no-store');
+        exit;
     }
 
     private function getUploadedImage(string $imageId): never

@@ -161,6 +161,27 @@ try {
     $uploadedId = $image['id'];
     $details = groupExpect(groupRequest('GET', "/api/v1/places/$place", $tokens['bob'], $groupA), 200);
     groupCheck(count($details['images']) === 1, 'Group photo not visible to member.');
+    groupCheck($details['images'][0]['canDelete'] === false, 'Member may not delete another member’s photo.');
+    $ownerDetails = groupExpect(groupRequest('GET', "/api/v1/places/$place", $tokens['alice'], $groupA), 200);
+    groupCheck($ownerDetails['images'][0]['canDelete'] === true, 'Group owner cannot delete a group photo.');
+    groupExpect(groupRequest('DELETE', "/api/v1/images/$uploadedId", $tokens['bob'], $groupA), 403);
+    groupExpect(groupRequest('DELETE', "/api/v1/images/$uploadedId", $tokens['bob'], $groupB), 404);
+    groupExpect(groupRequest('DELETE', "/api/v1/images/$uploadedId", $tokens['outsider'], $groupA), 403);
+    groupExpect(groupRequest('DELETE', "/api/v1/images/$uploadedId"), 401);
+    $authorPhoto = groupExpect(groupRequest('POST', "/api/v1/places/$place/images", $tokens['bob'], $groupA, raw: $multipart, type: 'multipart/form-data; boundary=' . $boundary), 201);
+    $bobDetails = groupExpect(groupRequest('GET', "/api/v1/places/$place", $tokens['bob'], $groupA), 200);
+    $ownPhotos = array_values(array_filter($bobDetails['images'], fn ($item) => $item['id'] === $authorPhoto['id']));
+    groupCheck(count($ownPhotos) === 1 && $ownPhotos[0]['canDelete'] === true, 'Author cannot delete own photo.');
+    groupCheck(groupRequest('DELETE', '/api/v1/images/' . $authorPhoto['id'], $tokens['bob'], $groupA)[0] === 204,
+        'Author could not delete photo.');
+    groupCheck(groupRequest('GET', $authorPhoto['imageUrl'], $tokens['bob'], $groupA)[0] === 404,
+        'Deleted photo is still available.');
+    $ownerPhoto = groupExpect(groupRequest('POST', "/api/v1/places/$place/images", $tokens['bob'], $groupA, raw: $multipart, type: 'multipart/form-data; boundary=' . $boundary), 201);
+    $ownerPhotoPath = $root . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'images'
+        . DIRECTORY_SEPARATOR . $bob . DIRECTORY_SEPARATOR . $ownerPhoto['id'];
+    groupCheck(groupRequest('DELETE', '/api/v1/images/' . $ownerPhoto['id'], $tokens['alice'], $groupA)[0] === 204,
+        'Group owner could not delete another member’s photo.');
+    groupCheck(!is_file($ownerPhotoPath), 'Deleted photo file remains on disk.');
     groupCheck(groupRequest('GET', $image['imageUrl'], $tokens['bob'], $groupA)[0] === 200, 'Group member cannot download photo.');
     groupCheck(groupRequest('GET', $image['imageUrl'], $tokens['bob'], $groupB)[0] === 404, 'Photo leaked into another group.');
     groupCheck(groupRequest('GET', $image['imageUrl'])[0] === 401, 'Photo accessible without authentication.');

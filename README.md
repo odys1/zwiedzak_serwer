@@ -131,6 +131,7 @@ Chronione endpointy wymagaja naglowka `Authorization: Bearer <accessToken>`.
 | GET | `/api/v1/places/{id}/visits` | zalogowany | Prywatna historia wlasnych wizyt |
 | POST | `/api/v1/places/{id}/images` | czlonek grupy | Przeslanie zdjecia do grupy |
 | GET | `/api/v1/images/{id}` | czlonek grupy | Pobranie zdjecia grupy |
+| DELETE | `/api/v1/images/{id}` | autor zdjecia lub wlasciciel grupy | Trwale usuniecie zdjecia grupy |
 | POST | `/api/v1/places/{id}/ratings` | czlonek grupy | Publiczna ocena 1-5, jedna na uzytkownika |
 | PATCH | `/api/v1/admin/places/{id}` | administrator | Akceptacja albo odrzucenie propozycji |
 
@@ -469,6 +470,8 @@ val response = imageApi.uploadImage(placeId, "Bearer $accessToken", groupId, ima
 Wymagane importy obejmuja `retrofit2.Response`, adnotacje Retrofit, `okhttp3.MultipartBody`, `okhttp3.RequestBody`, `okhttp3.MediaType.Companion.toMediaType`, `okhttp3.RequestBody.Companion.toRequestBody`, `okio.BufferedSink`, `okio.source` i `java.io.IOException`. Biblioteka sama ustawia boundary; nie ustawiaj recznie naglowka `Content-Type` calego zadania.
 
 Odpowiedz `201 Created` zawiera `{"id":"...","imageUrl":"/zwiedzak/api/v1/images/..."}`. `imageUrl` jest sciezka wzgledem domeny (prefiks `/zwiedzak` zalezy od wdrozenia); polacz ja z adresem poczatkowym domeny. Szczegoly zwracaja zdjecia aktywnej grupy. Pobranie obrazu wymaga tokenu i `X-Group-Id`; inne grupy otrzymuja `404`, a niezalogowani `401`. Wczesniej dodane zewnetrzne adresy HTTPS nadal sa udostepniane przez zewnetrzne serwery: API nie moze zapewnic ich prywatnosci.
+
+Szczegoly miejsca zwracaja przy kazdym zdjeciu `id` oraz `canDelete`. `DELETE /api/v1/images/{id}` wymaga tokenu i `X-Group-Id`; zdjecie moze usunac jego autor lub wlasciciel aktywnej grupy. Usuniecie jest natychmiastowe i dotyczy calej grupy. Odpowiedz `204` potwierdza usuniecie; `403` oznacza brak uprawnien, a `404` brak zdjecia w aktywnej grupie. Jesli po usunieciu rekordu nie mozna usunac lokalnego pliku, API zwraca `500` z `IMAGE_CLEANUP_FAILED` i `imageDeleted: true`, a szczegoly trafiaja do logow serwera.
 
 Listy `nearby`, `search` i `me/places` zwracaja `thumbnailUrl` ostatniego zdjecia grupy albo `null`. Jest to adres oryginalnego zdjecia, nie osobny pomniejszony plik: aplikacja musi pobrac go z tokenem i identyfikatorem grupy. Nie uzywaj wspolnego cache prywatnych zdjec. `markerColor` ma wartosc `green`, `gray` lub `red` odpowiednio dla `visited`, `planned`/braku statusu lub `avoid`.
 
