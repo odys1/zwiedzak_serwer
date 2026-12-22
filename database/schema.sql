@@ -8,10 +8,22 @@ CREATE TABLE users (
   id CHAR(36) NOT NULL PRIMARY KEY,
   email VARCHAR(254) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
+  auth_version INT UNSIGNED NOT NULL DEFAULT 0,
   role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
   admin_slot TINYINT GENERATED ALWAYS AS (CASE WHEN role = 'admin' THEN 1 ELSE NULL END) STORED,
   UNIQUE KEY uq_single_admin (admin_slot),
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE password_resets (
+  user_id CHAR(36) NOT NULL PRIMARY KEY,
+  code_hash CHAR(64) NULL,
+  expires_at DATETIME NOT NULL,
+  failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  last_sent_at DATETIME NOT NULL,
+  send_window_started_at DATETIME NOT NULL,
+  sends_in_window TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 CREATE TABLE pending_registrations (

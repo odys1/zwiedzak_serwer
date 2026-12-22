@@ -64,6 +64,15 @@ final class Api
             if ($method === 'POST' && $path === '/api/v1/auth/login') {
                 $this->login($body);
             }
+            if ($method === 'POST' && $path === '/api/v1/auth/password-reset') {
+                $this->requestPasswordReset($body);
+            }
+            if ($method === 'POST' && $path === '/api/v1/auth/password-reset/confirm') {
+                $this->confirmPasswordReset($body);
+            }
+            if ($method === 'POST' && $path === '/api/v1/me/password') {
+                $this->changePassword($body);
+            }
             if ($method === 'GET' && $path === '/api/v1/groups') {
                 $this->listGroups();
             }
@@ -120,6 +129,9 @@ final class Api
             }
             if ($method === 'GET' && $path === '/api/v1/places/nearby') {
                 $this->nearby();
+            }
+            if ($method === 'GET' && $path === '/api/v1/places/catalog') {
+                $this->placesCatalog();
             }
             if ($method === 'POST' && $path === '/api/v1/places') {
                 $this->createPlace($body);
@@ -662,7 +674,7 @@ final class Api
         $this->respond(201, [
             'accessToken' => Jwt::issue($userId, 'user', $this->jwtSecret),
             'tokenType' => 'Bearer',
-            'expiresIn' => 900,
+            'expiresIn' => 7200,
         ]);
     }
 
@@ -860,7 +872,7 @@ final class Api
         }
 
         $statement = $this->db->prepare(
-            'SELECT id, password_hash, role FROM users WHERE email = ? LIMIT 1'
+            'SELECT id, password_hash, role, auth_version FROM users WHERE email = ? LIMIT 1'
         );
         $statement->execute([strtolower(trim($email))]);
         $user = $statement->fetch();
@@ -869,9 +881,234 @@ final class Api
         }
 
         $this->respond(200, [
-            'accessToken' => Jwt::issue($user['id'], $user['role'], $this->jwtSecret),
+            'accessToken' => Jwt::issue($user['id'], $user['role'], $this->jwtSecret, (int) $user['auth_version']),
             'tokenType' => 'Bearer',
-            'expiresIn' => 900,
+            'expiresIn' => 7200,
+        ]);
+    }
+
+    private function requestPasswordReset(array $body): never
+    {
+        $email = $body['email'] ?? null;
+        if (!is_string($email) || strlen(trim($email)) > 254 || !filter_var(trim($email), FILTER_VALIDATE_EMAIL)) {
+            $this->invalidRequest(['email' => 'Podaj poprawny adres e-mail.']);
+        }
+        $email = strtolower(trim($email));
+        $code = RegistrationCodes::generate();
+        $hash = RegistrationCodes::hash('password-reset:' . $email, $code, $this->jwtSecret);
+        $send = false;
+        $userId = null;
+        $this->db->beginTransaction();
+        try {
+            $user = $this->db->prepare('SELECT id FROM users WHERE email = ? FOR UPDATE');
+            $user->execute([$email]);
+            $userId = $user->fetchColumn();
+            if ($userId !== false) {
+                $select = $this->db->prepare(
+                    'SELECT sends_in_window,
+                            TIMESTAMPDIFF(SECOND, last_sent_at, UTC_TIMESTAMP()) AS seconds_since_sent,
+                            TIMESTAMPDIFF(SECOND, send_window_started_at, UTC_TIMESTAMP()) AS seconds_since_window
+                       FROM password_resets WHERE user_id = ? FOR UPDATE'
+                );
+                $select->execute([$userId]);
+                $pending = $select->fetch();
+                if (!$pending) {
+                    $this->db->prepare(
+                        'INSERT INTO password_resets
+                            (user_id, code_hash, expires_at, last_sent_at, send_window_started_at)
+                         VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE), UTC_TIMESTAMP(), UTC_TIMESTAMP())'
+                    )->execute([$userId, $hash]);
+                    $send = true;
+                } elseif ($this->canSendRegistrationCode($pending)) {
+                    $this->db->prepare(
+                        'UPDATE password_resets SET code_hash = ?, expires_at = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE),
+                            failed_attempts = 0,
+                            sends_in_window = CASE WHEN TIMESTAMPDIFF(SECOND, send_window_started_at, UTC_TIMESTAMP()) >= 3600
+                                THEN 1 ELSE sends_in_window + 1 END,
+                            send_window_started_at = CASE WHEN TIMESTAMPDIFF(SECOND, send_window_started_at, UTC_TIMESTAMP()) >= 3600
+                                THEN UTC_TIMESTAMP() ELSE send_window_started_at END,
+                            last_sent_at = UTC_TIMESTAMP() WHERE user_id = ?'
+                    )->execute([$hash, $userId]);
+                    $send = true;
+                }
+            }
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+        if ($send) {
+            try {
+                $this->registrationMailer->sendPasswordResetCode($email, $code);
+            } catch (EmailDeliveryException $error) {
+                error_log('Zwiedzak password reset email delivery failed: ' . $error->getMessage());
+                $this->db->prepare('UPDATE password_resets SET code_hash = NULL WHERE user_id = ? AND code_hash = ?')
+                    ->execute([$userId, $hash]);
+            }
+        }
+        $this->respond(202, ['status' => 'reset_requested', 'expiresIn' => 600, 'resendAfter' => 60]);
+    }
+
+    private function confirmPasswordReset(array $body): never
+    {
+        $email = $body['email'] ?? null;
+        $code = $body['code'] ?? null;
+        $password = $body['newPassword'] ?? null;
+        if (!is_string($email) || strlen(trim($email)) > 254 || !filter_var(trim($email), FILTER_VALIDATE_EMAIL)
+            || !is_string($code) || preg_match('/^\d{6}$/D', $code) !== 1
+            || !is_string($password) || $this->characterLength($password) < 10 || $this->characterLength($password) > 128) {
+            $this->invalidRequest(['email/code/newPassword' => 'Podaj poprawny e-mail, kod i hasło (10–128 znaków).']);
+        }
+        $email = strtolower(trim($email));
+        $success = false;
+        $this->db->beginTransaction();
+        try {
+            $user = $this->db->prepare('SELECT id FROM users WHERE email = ? FOR UPDATE');
+            $user->execute([$email]);
+            $userId = $user->fetchColumn();
+            if ($userId !== false) {
+                $select = $this->db->prepare(
+                    'SELECT code_hash, failed_attempts, (expires_at <= UTC_TIMESTAMP()) AS expired
+                       FROM password_resets WHERE user_id = ? FOR UPDATE'
+                );
+                $select->execute([$userId]);
+                $pending = $select->fetch();
+                if ($pending && $pending['code_hash'] !== null && !(int) $pending['expired']
+                    && (int) $pending['failed_attempts'] < 5) {
+                    if (RegistrationCodes::matches('password-reset:' . $email, $code, $pending['code_hash'], $this->jwtSecret)) {
+                        $this->db->prepare('UPDATE users SET password_hash = ?, auth_version = auth_version + 1 WHERE id = ?')
+                            ->execute([password_hash($password, PASSWORD_DEFAULT), $userId]);
+                        $this->db->prepare('UPDATE password_resets SET code_hash = NULL WHERE user_id = ?')
+                            ->execute([$userId]);
+                        $success = true;
+                    } else {
+                        $this->db->prepare('UPDATE password_resets SET failed_attempts = failed_attempts + 1 WHERE user_id = ?')
+                            ->execute([$userId]);
+                    }
+                }
+            }
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+        if (!$success) {
+            throw new ApiException(400, ['error' => 'INVALID_OR_EXPIRED_CODE']);
+        }
+        $this->respond(200, ['status' => 'password_changed']);
+    }
+
+    private function changePassword(array $body): never
+    {
+        $claims = $this->requireAuth();
+        $current = $body['currentPassword'] ?? null;
+        $password = $body['newPassword'] ?? null;
+        if (!is_string($current) || $current === '' || $this->characterLength($current) > 128
+            || !is_string($password) || $this->characterLength($password) < 10 || $this->characterLength($password) > 128) {
+            $this->invalidRequest(['password' => 'Podaj obecne hasło i nowe hasło (10–128 znaków).']);
+        }
+        $this->db->beginTransaction();
+        try {
+            $select = $this->db->prepare('SELECT password_hash, auth_version FROM users WHERE id = ? FOR UPDATE');
+            $select->execute([$claims['sub']]);
+            $user = $select->fetch();
+            if (!$user || (int) $user['auth_version'] !== ($claims['authVersion'] ?? 0)
+                || !password_verify($current, $user['password_hash'])) {
+                throw new ApiException(400, ['error' => 'INVALID_CURRENT_PASSWORD']);
+            }
+            $this->db->prepare('UPDATE users SET password_hash = ?, auth_version = auth_version + 1 WHERE id = ?')
+                ->execute([password_hash($password, PASSWORD_DEFAULT), $claims['sub']]);
+            $this->db->prepare('UPDATE password_resets SET code_hash = NULL WHERE user_id = ?')->execute([$claims['sub']]);
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+        $this->respond(200, ['status' => 'password_changed']);
+    }
+
+    private function placesCatalog(): never
+    {
+        $claims = $this->optionalAuth();
+        $groupId = $this->activeGroup($claims);
+        $groupSql = $groupId === null ? 'NULL' : $this->db->quote($groupId);
+        $limit = $this->queryInt('limit', 1, 5000, 1000);
+        $cursor = $_GET['cursor'] ?? null;
+        if ($cursor !== null && (!is_string($cursor) || !preg_match('/^[0-9a-f-]{36}$/i', $cursor))) {
+            $this->invalidRequest(['cursor' => 'Nieprawidłowy kursor strony katalogu.']);
+        }
+
+        $conditions = ["p.visibility = 'public'", "p.status = 'approved'", 'p.id > ?'];
+        $parameters = [$claims['sub'] ?? '', $cursor ?? ''];
+        if (isset($_GET['since'])) {
+            $since = trim((string) $_GET['since']);
+            $parsedSince = DateTimeImmutable::createFromFormat(DateTimeInterface::ATOM, $since);
+            if ($parsedSince === false) {
+                $this->invalidRequest(['since' => 'Podaj datę ISO 8601, np. 2026-12-22T08:27:49Z.']);
+            }
+            $conditions[] = 'p.updated_at >= ?';
+            $parameters[] = $parsedSince->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        }
+
+        $parameters[] = $limit + 1;
+        $sql = 'SELECT p.id, p.updated_at AS updatedAt, ' . self::PERSONAL_FIELDS_SQL . ',
+                       p.source_name AS sourceName, p.source_url AS sourceUrl,
+                       p.source_license AS sourceLicense,
+                       p.location_precision AS locationPrecision,
+                       up.status AS visitStatus,
+                       ' . self::LAST_VISITED_SQL . ' AS lastVisitedAt,
+                       ' . self::PERSONAL_IMAGE_SQL . ' AS thumbnailUrl,
+                       COALESCE(AVG(r.score), 0) AS averageRating,
+                       COUNT(r.user_id) AS ratingsCount
+                  FROM places p
+                  LEFT JOIN user_places up ON up.place_id = p.id AND up.user_id = ?
+                  LEFT JOIN group_places gp ON gp.place_id = p.id AND gp.group_id = ' . $groupSql . '
+                  LEFT JOIN place_ratings r ON r.place_id = p.id
+                 WHERE ' . implode(' AND ', $conditions) . '
+                 GROUP BY p.id, up.status, up.user_id, gp.group_id, gp.place_id
+                 ORDER BY p.id ASC
+                 LIMIT ?';
+
+        $statement = $this->db->prepare($sql);
+        $this->execute($statement, $parameters);
+        $rows = $statement->fetchAll();
+        $hasMore = count($rows) > $limit;
+        if ($hasMore) {
+            array_pop($rows);
+        }
+
+        foreach ($rows as &$item) {
+            $item['latitude'] = (float) $item['latitude'];
+            $item['longitude'] = (float) $item['longitude'];
+            $item['hasAccommodation'] = (bool) $item['hasAccommodation'];
+            $item['hasFood'] = (bool) $item['hasFood'];
+            $item['averageRating'] = (float) $item['averageRating'];
+            $item['ratingsCount'] = (int) $item['ratingsCount'];
+            $item['isVisited'] = in_array($item['visitStatus'], ['visited', 'avoid'], true);
+            $item['markerColor'] = $this->markerColor($item['visitStatus']);
+            $item['thumbnailUrl'] = $this->imageUrl($item['thumbnailUrl']);
+        }
+        unset($item);
+
+        $nextCursor = $hasMore && $rows !== [] ? $rows[count($rows) - 1]['id'] : null;
+        $totalStatement = $this->db->query(
+            "SELECT COUNT(*) AS total FROM places
+             WHERE visibility = 'public' AND status = 'approved'"
+        );
+        $total = (int) ($totalStatement->fetch()['total'] ?? 0);
+        $this->respond(200, [
+            'items' => $rows,
+            'count' => count($rows),
+            'total' => $total,
+            'nextCursor' => $nextCursor,
+            'complete' => !$hasMore,
+            'serverTime' => gmdate('Y-m-d\TH:i:s\Z'),
         ]);
     }
 
@@ -1927,6 +2164,13 @@ final class Api
         }
         $claims = Jwt::verify($match[1], $this->jwtSecret);
         if ($claims === null) {
+            throw new ApiException(401, ['error' => 'INVALID_OR_EXPIRED_TOKEN']);
+        }
+        $statement = $this->db->prepare('SELECT auth_version FROM users WHERE id = ?');
+        $statement->execute([$claims['sub']]);
+        $version = $statement->fetchColumn();
+        $tokenVersion = $claims['authVersion'] ?? 0;
+        if ($version === false || !is_int($tokenVersion) || $tokenVersion !== (int) $version) {
             throw new ApiException(401, ['error' => 'INVALID_OR_EXPIRED_TOKEN']);
         }
         return $claims;

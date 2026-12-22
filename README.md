@@ -105,7 +105,10 @@ Chronione endpointy wymagaja naglowka `Authorization: Bearer <accessToken>`.
 | POST | `/api/v1/auth/register` | publiczny | Rozpoczecie rejestracji i wyslanie kodu |
 | POST | `/api/v1/auth/register/verify` | publiczny | Potwierdzenie kodu i utworzenie konta |
 | POST | `/api/v1/auth/register/resend` | publiczny | Ponowne wyslanie kodu |
-| POST | `/api/v1/auth/login` | publiczny | Logowanie, JWT wazny 15 minut |
+| POST | `/api/v1/auth/login` | publiczny | Logowanie, JWT ważny 2 godziny |
+| POST | `/api/v1/auth/password-reset` | publiczny | Prośba o kod resetowania hasła |
+| POST | `/api/v1/auth/password-reset/confirm` | publiczny | Ustawienie nowego hasła po podaniu kodu |
+| POST | `/api/v1/me/password` | zalogowany | Zmiana hasła po podaniu obecnego |
 | GET, POST | `/api/v1/groups` | zalogowany | Lista grup i utworzenie grupy |
 | GET | `/api/v1/groups/{id}/contents` | wlasciciel grupy | Liczba miejsc, zdjec, innych czlonkow i aktywnych zaproszen oraz `hasData` |
 | POST | `/api/v1/groups/{id}/clear` | wlasciciel grupy | Czyszczenie grupy z zachowaniem danych wlasciciela |
@@ -123,6 +126,7 @@ Chronione endpointy wymagaja naglowka `Authorization: Bearer <accessToken>`.
 | DELETE | `/api/v1/admin/categories/{code}` | administrator | Usuniecie nieuzywanej kategorii |
 | GET | `/api/v1/places/search?name=ci` | publiczny / zalogowany dla filtra wizyt | Wyszukiwanie po fragmencie nazwy lub adresu |
 | GET | `/api/v1/places/nearby?lat=52.23&lng=21.01&radiusMeters=10000` | publiczny / zalogowany dla `mine=true` | Zatwierdzone miejsca w okolicy; `radiusMeters` 100–300000 (np. 100000, 200000, 300000), `limit` do 100 |
+| GET | `/api/v1/places/catalog?limit=1000&cursor=<uuid>&since=<ISO-8601>` | publiczny / zalogowany dla aktywnej grupy | Pobranie pelnego, stronicowanego katalogu do lokalnej bazy offline |
 | GET | `/api/v1/places/{id}` | publiczny / wlasciciel | Szczegoly i galeria |
 | POST | `/api/v1/places` | zalogowany | Dodanie miejsca publicznego |
 | PATCH | `/api/v1/places/{id}` | czlonek grupy | Edycja danych miejsca i osobistego statusu wizyty |
@@ -134,6 +138,28 @@ Chronione endpointy wymagaja naglowka `Authorization: Bearer <accessToken>`.
 | DELETE | `/api/v1/images/{id}` | autor zdjecia lub wlasciciel grupy | Trwale usuniecie zdjecia grupy |
 | POST | `/api/v1/places/{id}/ratings` | czlonek grupy | Publiczna ocena 1-5, jedna na uzytkownika |
 | PATCH | `/api/v1/admin/places/{id}` | administrator | Akceptacja albo odrzucenie propozycji |
+
+### Synchronizacja offline
+
+Android powinien pobierac katalog przez `GET /api/v1/places/catalog`, najpierw z domyslnym `limit=1000`, a potem dopisywac kolejne strony z `nextCursor`. Podajemy do kolejnego zapytania ostatnia zwrocona wartosc `nextCursor`, np. `?limit=1000&cursor=<uuid>`. Gdy `complete=true` lub `nextCursor=null`, pobieranie zostalo zakonczone i lokalna baza powinna zostac atomowo zastąpiona nowym snapshotem.
+
+Paginowany endpoint zwraca wszystkie publiczne i zatwierdzone obiekty, ich nazwy, opis, adres, kategorie, GPS, udogodnienia, zrodlo, oceny, miniaturę oraz czas aktualizacji. Po zalogowaniu i przeslaniu `X-Group-Id` zwraca dodatkowo osobisty status wizyty i opis z aktywnej grupy. Pole `since` przyjmuje datę ISO 8601 i ogranicza wynik do miejsc zaktualizowanych od tego czasu; ze względu na spójność aplikacji pierwszy pełny sync powinien przebiegac bez `since`, a kolejne pełne synchronizacje powinny zastępować lokalny katalog. Widoczność i usunięcie obiektu są uwzględnione dopiero przez pełny snapshot.
+
+Odpowiedź katalogu zawiera również `total` — całkowitą liczbę publicznych i zatwierdzonych miejsc. Android używa jej do obliczenia procentu pobrania, np. `count / total * 100`.
+
+Android wyszukuje w pobranym katalogu bez ograniczenia promieniem i bez limitu wynikow; promien dotyczy mapy. Po zalogowaniu synchronizacja pobiera takze `GET /api/v1/me/places` dla aktywnej grupy, aby filtr „Tylko moje” dzialal lokalnie. Dane grup sa przechowywane oddzielnie. Ustawienia pokazuja date ostatniej zakonczonej synchronizacji katalogu. Po aktualizacji aplikacji nalezy ponownie pobrac katalog. Zapisy zmian i zdjec nadal wymagaja polaczenia z serwerem.
+
+Android może zapisywac odpowiedź w Room/SQLite i pobierac `thumbnailUrl` do lokalnej pamięci po udanym połaczeniu. Przy braku sieci aplikacja musi odczytywac wyłącznie dane i miniatury zapisane lokalnie.
+
+### Odzyskiwanie i zmiana hasła
+
+Przed wdrożeniem na istniejącej bazie wykonaj jej kopię i jednorazowo uruchom w phpMyAdmin `database/migrations/20261222_password_reset.sql`, a następnie wgraj nowe pliki API. Nie importuj ponownie całego schematu na istniejącą bazę. Nowe bazy zawierają już tę zmianę.
+
+Wymagana jest działająca konfiguracja SMTP. Android dopuszcza żądania przez HTTP, ale hasła i kody przesyłane w ten sposób mogą zostać przechwycone. Przed korzystaniem z rzeczywistych kont skonfiguruj prawidłowy certyfikat HTTPS i ustaw adres HTTPS API w aplikacji. Hasła nie są wysyłane e-mailem.
+
+`POST /api/v1/auth/password-reset` przyjmuje `{"email":"..."}` i zawsze zwraca ogólne potwierdzenie, także dla nieistniejącego konta. Dla istniejącego konta serwer wysyła kod ważny 10 minut; można żądać kodu co najmniej co 60 sekund, najwyżej 5 razy na godzinę. Po 5 błędnych próbach potrzebny jest nowy kod. Błędy SMTP są zapisywane w logu serwera bez ujawniania, czy konto istnieje.
+
+`POST /api/v1/auth/password-reset/confirm` przyjmuje `{"email":"...","code":"123456","newPassword":"..."}`. Kod jest jednorazowy. Zalogowany użytkownik może również wywołać `POST /api/v1/me/password` z `{"currentPassword":"...","newPassword":"..."}`. Nowe hasło musi mieć 10–128 znaków. Obie operacje unieważniają istniejące tokeny; po zmianie należy zalogować się ponownie.
 
 ### Grupy i prywatnosc
 
@@ -227,7 +253,7 @@ Rejestracja nie tworzy uzytkownika ani tokenu od razu. Kod ma 6 cyfr, jest wazny
    {
      "accessToken": "<JWT>",
      "tokenType": "Bearer",
-     "expiresIn": 900
+     "expiresIn": 7200
    }
    ```
 

@@ -3,15 +3,16 @@ declare(strict_types=1);
 
 final class Jwt
 {
-    public static function issue(string $userId, string $role, string $secret): string
+    public static function issue(string $userId, string $role, string $secret, int $authVersion = 0): string
     {
         $now = time();
         $header = self::encode(['alg' => 'HS256', 'typ' => 'JWT']);
         $payload = self::encode([
             'sub' => $userId,
             'role' => $role,
+            'authVersion' => $authVersion,
             'iat' => $now,
-            'exp' => $now + 900,
+            'exp' => $now + 7200,
         ]);
         $content = $header . '.' . $payload;
         $signature = self::base64UrlEncode(hash_hmac('sha256', $content, $secret, true));

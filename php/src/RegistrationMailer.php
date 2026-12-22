@@ -24,6 +24,15 @@ final class RegistrationMailer
         $this->send($email, 'Wiadomosc od grupy Zwiedzak', "Wiadomosc od wlasciciela grupy {$groupName}:\n\n{$message}");
     }
 
+    public function sendPasswordResetCode(string $email, string $code): void
+    {
+        $this->send(
+            $email,
+            'Reset hasla Zwiedzak',
+            "Kod do ustawienia nowego hasla: {$code}\n\nKod jest wazny przez 10 minut. Jesli nie prosiles o reset hasla, zignoruj te wiadomosc."
+        );
+    }
+
     private function send(string $email, string $subject, string $body): void
     {
         $host = $this->config['host'] ?? '';
