@@ -52,6 +52,7 @@ $formerAdminToken = Jwt::issue($adminId, 'admin', $config['jwt_secret']);
 $forgedRoleToken = Jwt::issue($owner, 'admin', $config['jwt_secret']);
 $group = null;
 $newCode = null;
+$childCode = null;
 
 try {
     $insertUser = $db->prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)');
@@ -128,6 +129,44 @@ try {
     }
     $new = expectCategoryStatus(categoryTestRequest('POST', '/api/v1/admin/categories', $adminToken, ['name' => 'Muzeum']), 201);
     $newCode = $new['code'];
+    if (($new['parentCode'] ?? null) !== null) {
+        throw new RuntimeException('Root category unexpectedly has a parent.');
+    }
+    expectCategoryStatus(categoryTestRequest('POST', '/api/v1/admin/categories', $token, [
+        'name' => 'Podkategoria', 'parentCode' => $newCode,
+    ]), 403);
+    expectCategoryStatus(categoryTestRequest('POST', '/api/v1/admin/categories', $adminToken, [
+        'name' => 'Podkategoria', 'parentCode' => 'missing_parent',
+    ]), 400);
+    $child = expectCategoryStatus(categoryTestRequest('POST', '/api/v1/admin/categories', $adminToken, [
+        'name' => 'Podkategoria', 'parentCode' => $newCode,
+    ]), 201);
+    $childCode = $child['code'];
+    if (($child['parentCode'] ?? null) !== $newCode) {
+        throw new RuntimeException('Subcategory parent was not returned.');
+    }
+    expectCategoryStatus(categoryTestRequest('POST', '/api/v1/admin/categories', $adminToken, [
+        'name' => 'Third level', 'parentCode' => $childCode,
+    ]), 400);
+    expectCategoryStatus(categoryTestRequest('DELETE', '/api/v1/admin/categories/' . $newCode, $adminToken), 409);
+    $listed = expectCategoryStatus(categoryTestRequest('GET', '/api/v1/categories'), 200);
+    $listedByCode = array_column($listed['items'], null, 'code');
+    if (($listedByCode[$childCode]['parentCode'] ?? null) !== $newCode) {
+        throw new RuntimeException('Subcategory parent was not listed.');
+    }
+    expectCategoryStatus(categoryTestRequest('PATCH', '/api/v1/places/' . $created['id'], $token, [
+        'category' => $childCode,
+    ]), 200);
+    $details = expectCategoryStatus(categoryTestRequest('GET', '/api/v1/places/' . $created['id'], $token), 200);
+    if (($details['category'] ?? null) !== $childCode) {
+        throw new RuntimeException('Subcategory did not round-trip.');
+    }
+    expectCategoryStatus(categoryTestRequest('DELETE', '/api/v1/admin/categories/' . $childCode, $adminToken), 409);
+    expectCategoryStatus(categoryTestRequest('PATCH', '/api/v1/places/' . $created['id'], $token, [
+        'category' => $code,
+    ]), 200);
+    expectCategoryStatus(categoryTestRequest('DELETE', '/api/v1/admin/categories/' . $childCode, $adminToken), 200);
+    $childCode = null;
     expectCategoryStatus(categoryTestRequest('PATCH', '/api/v1/admin/categories/' . $newCode, $adminToken, ['name' => 'Galeria']), 200);
     $listed = expectCategoryStatus(categoryTestRequest('GET', '/api/v1/categories'), 200);
     if ((array_column($listed['items'], 'name', 'code')[$newCode] ?? null) !== 'Galeria') {
@@ -153,6 +192,9 @@ try {
     $deleteUser = $db->prepare('DELETE FROM users WHERE id = ?');
     $deleteUser->execute([$owner]);
     $deleteUser->execute([$adminId]);
+    if ($childCode !== null) {
+        $db->prepare('DELETE FROM place_categories WHERE code = ?')->execute([$childCode]);
+    }
     $deleteCategories = $db->prepare('DELETE FROM place_categories WHERE code IN (?, ?, ?, ?)');
     $deleteCategories->execute([$code, $legacyCode, $historicalCode, $newCode]);
 }

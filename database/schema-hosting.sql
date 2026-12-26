@@ -20,6 +20,17 @@ CREATE TABLE password_resets (
   CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE sync_operations (
+  user_id CHAR(36) NOT NULL,
+  operation_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  request_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  response_status SMALLINT UNSIGNED NULL,
+  response_json MEDIUMTEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, operation_id),
+  CONSTRAINT fk_sync_operation_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE pending_registrations (
   email VARCHAR(254) NOT NULL PRIMARY KEY,
   password_hash VARCHAR(255) NOT NULL,
@@ -35,7 +46,9 @@ CREATE TABLE pending_registrations (
 
 CREATE TABLE place_categories (
   code VARCHAR(64) NOT NULL PRIMARY KEY,
-  name VARCHAR(150) NOT NULL
+  name VARCHAR(150) NOT NULL,
+  parent_code VARCHAR(64) NULL,
+  CONSTRAINT fk_place_category_parent FOREIGN KEY (parent_code) REFERENCES place_categories(code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO place_categories (code, name) VALUES

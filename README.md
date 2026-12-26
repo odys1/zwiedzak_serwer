@@ -94,6 +94,42 @@ docker compose run --rm --no-deps api-php php -l php/src/Api.php
 docker compose run --rm --no-deps api-php php php/tests/run.php
 ```
 
+### Kategorie i lokalny import z Miejsca
+
+Kategorie maja najwyzej dwa poziomy. Lista `/api/v1/categories` zwraca `parentCode`
+(`null` dla kategorii glownej). Miejsce przechowuje jeden kod: podkategorii, jesli
+ja wybrano, albo kategorii glownej. Starsi klienci nadal moga przesylac pojedynczy
+kod. Tworzyc, zmieniac i usuwac kategorie oraz podkategorie moze tylko administrator;
+nie mozna usunac kategorii, ktora ma podkategorie lub jest uzywana.
+W Androidzie zarzadzanie kategoriami jest dostepne dla administratora w ustawieniach;
+formularz miejsca sluzy tylko do wyboru istniejacej kategorii i podkategorii.
+
+Import testuj w odizolowanej lokalnej kopii, nigdy bezposrednio na serwerze.
+Zachowaj nienaruszone kopie obu baz i plikow zdjec. Sam import **nie czysci**
+bazy: usuniecie istniejacych miejsc i danych od nich zaleznych jest osobna,
+nieodwracalna operacja wymagajaca sprawdzonej kopii zapasowej.
+
+1. Odtworz zrodlo jako `miejsca_source` i wybierz osobna kopie docelowej bazy
+   Zwiedzaka. Uzytkownik MySQL musi miec dostep do obu baz. Docelowa baza musi
+   miec dokladnie jednego administratora.
+2. Na starszym schemacie docelowym wykonaj
+   `database/migrations/20261226_place_subcategories.sql` (nowe schematy zawieraja
+   juz te zmiane). Uruchom `database/import-miejsca.sql` w bazie docelowej.
+   Dodaje miejsca z poprawnym GPS jako publiczne, bez historii wizyt; nie przenosi
+   prywatnych notatek. Podkategoria zrodlowa 17 „Szlak Cysterski” otrzymuje rodzica
+   „Budynek sakralny” zgodnie z decyzja dla analizowanego eksportu.
+3. Przed importem Wikidata uruchom `php php/bin/normalize-miejsca-names.php`
+   z konfiguracja `DB_*` wskazujaca te sama baze docelowa. To konieczne, aby
+   rozpoznawanie duplikatow uzywalo nazw normalizowanych tak jak API.
+4. Uruchom kolejno `database/import-wikidata-czech-heritage.sql` i
+   `database/import-wikidata-italian-castles-palaces.sql`. Import czeski moze
+   aktualizowac istniejace rekordy Wikidata o tych samych identyfikatorach;
+   wloski pomija istniejace identyfikatory.
+5. Sprawdz raport pominietych miejsc bez GPS, klasyfikacje i liczby danych.
+   Importy nie lacza wszystkich mozliwych duplikatow miedzy zrodlami.
+   Przeniesienie wyniku na serwer wymaga osobnego sprawdzenia aktualnosci kopii,
+   zdjec i kopii zapasowej oraz potwierdzenia uzytkownika.
+
 ## Endpointy
 
 Chronione endpointy wymagaja naglowka `Authorization: Bearer <accessToken>`.
@@ -131,6 +167,7 @@ Chronione endpointy wymagaja naglowka `Authorization: Bearer <accessToken>`.
 | POST | `/api/v1/places` | zalogowany | Dodanie miejsca publicznego |
 | PATCH | `/api/v1/places/{id}` | czlonek grupy | Edycja danych miejsca i osobistego statusu wizyty |
 | GET | `/api/v1/me/places?status=planned` | czlonek grupy | Miejsca grupy i osobista lista miejsc |
+| GET | `/api/v1/sync/capabilities` | czlonek grupy | Wersja obslugiwanych zabezpieczen synchronizacji |
 | PUT | `/api/v1/places/{id}/me` | czlonek grupy | Status osobisty: `planned`, `visited` lub `avoid` |
 | GET | `/api/v1/places/{id}/visits` | zalogowany | Prywatna historia wlasnych wizyt |
 | POST | `/api/v1/places/{id}/images` | czlonek grupy | Przeslanie zdjecia do grupy |
@@ -147,7 +184,42 @@ Paginowany endpoint zwraca wszystkie publiczne i zatwierdzone obiekty, ich nazwy
 
 Odpowiedź katalogu zawiera również `total` — całkowitą liczbę publicznych i zatwierdzonych miejsc. Android używa jej do obliczenia procentu pobrania, np. `count / total * 100`.
 
-Android wyszukuje w pobranym katalogu bez ograniczenia promieniem i bez limitu wynikow; promien dotyczy mapy. Po zalogowaniu synchronizacja pobiera takze `GET /api/v1/me/places` dla aktywnej grupy, aby filtr „Tylko moje” dzialal lokalnie. Dane grup sa przechowywane oddzielnie. Ustawienia pokazuja date ostatniej zakonczonej synchronizacji katalogu. Po aktualizacji aplikacji nalezy ponownie pobrac katalog. Zapisy zmian i zdjec nadal wymagaja polaczenia z serwerem.
+Android wyszukuje w pobranym katalogu bez ograniczenia promieniem i bez limitu wynikow; promien dotyczy mapy. Po zalogowaniu synchronizacja pobiera takze `GET /api/v1/me/places` dla aktywnej grupy, aby filtr „Tylko moje” dzialal lokalnie. Dane grup sa przechowywane oddzielnie. Ustawienia pokazuja date ostatniej zakonczonej synchronizacji katalogu. Po aktualizacji aplikacji nalezy ponownie pobrac katalog.
+
+Po wygasnieciu sesji lub restarcie aplikacja moze wyswietlic ostatni lokalny profil i wczesniej pobrane dane jego grupy bez tokenu. Jawne wylogowanie ukrywa profil; ponowne logowanie jest wymagane do synchronizacji. Profil i dane grupy sa przypisane do adresu serwera, konta i grupy. Oceny oraz status i wizyte mozna zapisac lokalnie z ekranu szczegolow i automatycznie wyslac po zalogowaniu i odzyskaniu polaczenia. Zapis wizyty wymaga wczesniej pobranej liczby wizyt; status odwiedzony zapisuje nowa wizyte z czasem urzadzenia. Oczekujacy status jest widoczny na ekranie szczegolow, ale nie jest jeszcze uwzgledniany na listach i w filtrach, a historia wizyt wymaga polaczenia. Pozostale zapisy, w tym tworzenie i edycja miejsc oraz zdjecia, nadal wymagaja polaczenia; obsluga rozstrzygania konfliktow nie jest jeszcze gotowa.
+
+#### Bezpieczne ponawianie zapisow
+
+Przed wdrozeniem API na istniejacej bazie wykonaj kopie zapasowa i migracje
+`database/migrations/20261226_sync_operations.sql`. Nowe schematy zawieraja tabele.
+Opcjonalny naglowek `Idempotency-Key` (UUID malymi literami) obsluguja tworzenie
+i edycja miejsca, zapis statusu wizyty, oceny i zdjecia. Dla tej samej operacji
+i tych samych danych ponowienie zwraca pierwotna odpowiedz bez ponownego zapisu.
+Ten sam klucz z innymi danymi lub grupa zwraca `409 IDEMPOTENCY_KEY_REUSED`.
+Klucz jest zwiazany z uzytkownikiem, a dostep do grupy jest sprawdzany takze
+przy ponowieniu. Bez naglowka zachowanie API sie nie zmienia. Nie usuwaj rekordow
+`sync_operations`, dopoki klienci moga ponawiac oczekujace operacje.
+
+Przed wyslaniem kolejki klient musi sprawdzic `GET /api/v1/sync/capabilities`
+z tokenem i `X-Group-Id`. Wersja 1 zwraca `idempotency`, `conflictDetection`
+i `offlineVisitTime` rowne `true`; brak endpointu lub wymaganej funkcji oznacza,
+ze zmian nie wolno automatycznie wysylac. Sama migracja nie aktualizuje kodu API.
+
+Katalog, lista moich miejsc i szczegoly zwracaja `visitCount` (liczbe prywatnych
+wizyt uzytkownika) oraz `myRating` (wlasna ocene lub `null`). Anonimowo oba pola
+sa `null`. Do edycji miejsca klient moze dolaczyc obiekt `syncBase` ze wszystkimi
+zmienianymi polami i ich wartosciami sprzed edycji. Dla zmiany statusu nalezy
+dodatkowo podac `visitStatus` i `visitCount`; dla zapisu oceny nalezy podac
+`myRating`. Przykladowo `PUT /api/v1/places/{id}/me` moze otrzymac
+`{"status":"visited","syncBase":{"visitStatus":"planned","visitCount":0}}`.
+Serwer porownuje wartosci w transakcji; roznice zwraca jako `409 SYNC_CONFLICT`
+z polami `base` i `current`, bez zapisywania zadnej czesci zmiany. Po decyzji
+uzytkownika klient musi przygotowac nowy stan bazowy i ponowic operacje.
+
+Tworzenie miejsca, edycja i zapis statusu akceptuja opcjonalne `visitedAt`
+w UTC, np. `2026-12-26T14:30:45.123Z`, gdy operacja zapisuje nowa wizyte.
+Wczesniejsza data pozostaje w historii, ale `lastVisitedAt` nadal wskazuje
+najnowsza wizyte. Bez tego pola uzywany jest aktualny czas serwera.
 
 Android może zapisywac odpowiedź w Room/SQLite i pobierac `thumbnailUrl` do lokalnej pamięci po udanym połaczeniu. Przy braku sieci aplikacja musi odczytywac wyłącznie dane i miniatury zapisane lokalnie.
 
@@ -182,6 +254,11 @@ Pierwsze utworzenie wlasnej grupy kopiuje do niej wczesniejsze osobiste opisy, p
 **Bezpieczenstwo:** uzywaj HTTPS przed korzystaniem z prawdziwych kont, zdjec lub zaproszen. Obecny HTTP sluzy jedynie testom fikcyjnych danych i moze ujawnic haslo, token oraz link zaproszenia. Link `zwiedzak://` jest obslugiwany przez aplikacje Android i moze zostac przechwycony przez inna aplikacje rejestrujaca ten sam schemat; przed rzeczywistym uzyciem skonfiguruj zweryfikowane HTTPS App Links.
 
 ### Kategorie miejsc
+
+Kategorie mogą mieć podkategorie. Pole `parentCode` zwracane przez
+`GET /api/v1/categories` wskazuje kategorię nadrzędną. Na istniejącej bazie
+jednorazowo wykonaj `database/migrations/20261226_place_subcategories.sql`
+przed wdrożeniem nowego API.
 
 `GET /api/v1/categories` nie wymaga logowania i zwraca kategorie zapisane w tabeli `place_categories`, np.:
 
@@ -330,7 +407,7 @@ Formularz moze pozwolic wybrac kilka zdjec z galerii lub zrobic je aparatem, ale
 
 2. Po otrzymaniu `placeId` aplikacja wysyla kazde zdjecie osobno do `POST /api/v1/places/{placeId}/images`. Kazde zadanie ma token, `X-Group-Id`, pole pliku `image` i opcjonalny `caption`, jak opisano ponizej. Zapisz identyfikator miejsca i wynik kazdej wysylki, aby moc pokazac postep i ponowic tylko zdjecia bez potwierdzonego sukcesu.
 
-Zapis nie jest transakcja: jesli wyslanie zdjecia sie nie powiedzie, miejsce i poprzednie zdjecia pozostaja zapisane. Nie tworz ponownie miejsca tylko dlatego, ze zdjecie sie nie wyslalo. Przy jednoznacznej odpowiedzi bledu mozna ponowic dane zdjecie. Przy zerwaniu polaczenia odpowiedz mogla zaginac po zapisaniu zdjecia: ponowienie moze utworzyc duplikat, poniewaz API nie obsluguje kluczy idempotencji. Autor moze sprawdzic swoja galerie przez `GET /api/v1/places/{placeId}` z tokenem.
+Zapis nie jest transakcja: jesli wyslanie zdjecia sie nie powiedzie, miejsce i poprzednie zdjecia pozostaja zapisane. Nie tworz ponownie miejsca tylko dlatego, ze zdjecie sie nie wyslalo. Przy zerwaniu polaczenia odpowiedz mogla zaginac po zapisaniu zdjecia. Ponowienie jest bezpieczne tylko z tym samym `Idempotency-Key` uzytym podczas pierwszej proby; bez niego moze utworzyc duplikat. Autor moze sprawdzic swoja galerie przez `GET /api/v1/places/{placeId}` z tokenem.
 
 Android powinien zachowac dostep do wybranych URI na czas wysylki lub ponowienia (uprawnienie trwale, jesli udostepnia je wybrany mechanizm, albo prywatna kopia w aplikacji). Jesli miejsce utworzono, a wysylka jest niepelna, pokaz ten stan uzytkownikowi.
 
@@ -372,7 +449,7 @@ Content-Type: application/json
 
 Odpowiedz `200` zawiera `placeId`, `status` i `lastVisitedAt`. **Kazdy zapis `visited` dopisuje kolejna wizyte**, nawet gdy checkbox byl juz zaznaczony; `avoid` rowniez zapisuje wizyte. Aby zachowac status `avoid` przy zapisie kolejnej wizyty, wyslij `avoid`. Odznaczenie zapisuje `{"status":"planned"}` i nie usuwa wczesniejszej historii ani daty ostatniej wizyty. Nie wysylaj tego zadania automatycznie przy samym otwarciu formularza.
 
-Poniewaz kazdy zapis `visited`/`avoid` dodaje zdarzenie, to zadanie nie jest idempotentne: automatyczne ponowienie po zerwanym polaczeniu moze dopisac duplikat. Przy nieznanym wyniku sprawdz historie i popros uzytkownika o decyzje przed ponowieniem. Istniejace klienty wysylajace te statusy powinny uwzglednic nowe zachowanie. Sam zapis statusu nie zmienia danych miejsca; do ich edycji sluzy opisany ponizej `PATCH /api/v1/places/{id}`.
+Kazdy nowy zapis `visited`/`avoid` dodaje zdarzenie. Automatyczne ponowienie po zerwanym polaczeniu jest bezpieczne tylko z tym samym `Idempotency-Key` uzytym podczas pierwszej proby. Bez klucza przy nieznanym wyniku sprawdz historie i popros uzytkownika o decyzje przed ponowieniem. Sam zapis statusu nie zmienia danych miejsca; do ich edycji sluzy opisany ponizej `PATCH /api/v1/places/{id}`.
 
 `lastVisitedAt` zwracaja tez szczegoly miejsca, wyszukiwanie, lista pobliskich miejsc i `GET /api/v1/me/places`. Daty sa w UTC, w ISO 8601 z `Z` i mikrosekundami; aplikacja moze wyswietlic je w lokalnej strefie. Pole jest `null`, jesli brak zapisanej daty albo zadanie jest anonimowe. Statusy ustawione przed ta zmiana zostaja zachowane, ale nie odtwarzamy z nich nieznanych dat wizyt.
 
@@ -538,6 +615,17 @@ Wszystkie ponizsze importy wymagaja dokladnie jednego administratora w tabeli `u
 Klasyfikacje i nazwy pochodza z Wikidata (CC0 1.0), wiec moga zawierac nieprecyzyjne lub blednie sklasyfikowane wpisy; wspolrzedne oznaczone sa jako przyblizone. Sprawdz rekordy po imporcie przed poleganiem na nich.
 
 ### Import czeskich zamkow i zabytkow przez phpMyAdmin
+
+Jesli potrzebne sa tylko zamki, uzyj `database/import-wikidata-czech-castles.sql`.
+Zawiera 2344 rekordy sklasyfikowane jako `zamek` z ponizszej migawki, w tym
+czeskie rezydencje typu zamek. Przed importem zrob kopie bazy; w phpMyAdmin
+wybierz istniejaca baze i uruchom plik w zakladce **Import**. Wymagany jest
+aktualny schemat z polami pochodzenia danych, kategoria `zamek` i dokladnie
+jeden administrator. Nie uruchamiaj kilku importow rownoczesnie. Wynik
+`inserted_rows` podaje liczbe nowych miejsc. Skrypt nie nadpisuje istniejacych
+QID ani miejsc, pomija podobne nazwy w przyblizonym obszarze 100 m, takze wewnatrz
+zestawu; takie pominiecie nie zawsze oznacza prawdziwy duplikat. Ponowny import
+jest bezpieczny, ale nie aktualizuje wczesniej dodanych miejsc.
 
 `data/wikidata-czech-heritage.json` zawiera 4673 obiekty w Czechach z nazwami, wspolrzednymi i — jesli byly dostepne — czeskimi opisami z Wikidata. Zestaw obejmuje zamki (`zamek`, 2344), dwory (`dwor`, 460), grody/hradiste (`grod`, 336), fortece (`forteca`, 19), stanowiska archeologiczne (`stanowisko_archeologiczne`, 622) i inne miejsca zabytkowe, w tym obiekty z lista UNESCO (`zabytkowe_miejsce`, 892). Rekordy maja link do QID i licencje CC0 1.0.
 
